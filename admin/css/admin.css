@@ -836,8 +836,9 @@ a.item-row small{display:block;color:var(--muted);font-size:.76rem;margin-top:2p
 .refund-box.processed{border-color:#bfe0c8;background:#eef7f0}
 
 /* Shiprocket card on the order page */
-.ship-card .form{gap:10px}
-.ship-card .form-row.three{grid-template-columns:repeat(3,1fr)}
+.ship-card .form,.step-book .form{gap:10px}
+.step-book{display:grid;gap:10px}
+.ship-card .form-row.three,.step-book .form-row.three{grid-template-columns:repeat(3,1fr)}
 .ship-card .kv dd small{font-size:.76rem}
 .ship-card .icon-btn{width:26px;height:26px;vertical-align:middle}
 .ship-acts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;border-left:2px solid var(--line);padding-left:12px}

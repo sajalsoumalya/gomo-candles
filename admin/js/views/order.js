@@ -232,9 +232,10 @@ function draw(el, d, ctx) {
       message: `${pickup || prep?.default_pickup ? `Pickup from “${pickup || prep.default_pickup}”. ` : ''}Shiprocket assigns a courier and charges the shipment to your Shiprocket wallet. ${cash ? `The courier will collect ${inr(o.total)} in cash.` : 'Prepaid: the courier collects nothing.'}`,
       confirmText: sr.shipment_id ? 'Continue booking' : 'Book pickup',
     }))) return;
-    const btn = sf.querySelector('#srGo');
+    // its own button, or (inside the Next step card) the card's main button and the pinned phone bar
+    const btns = sf.querySelector('#srGo') ? [sf.querySelector('#srGo')] : [...el.querySelectorAll('[data-step="0"]')];
     const val = (id) => sf.querySelector(id)?.value ?? '';
-    busy(btn, true, 'Booking with Shiprocket…');
+    btns.forEach((b) => busy(b, true, 'Booking with Shiprocket…'));
     try {
       const r = await api(`/api/admin/orders/${o.order_no}/shiprocket/book`, { method: 'POST', body: {
         weight_kg: val('#srW'), length_cm: val('#srL'), breadth_cm: val('#srB'), height_cm: val('#srH'), pickup_date: val('#srD'),
@@ -243,7 +244,7 @@ function draw(el, d, ctx) {
       toast(`Pickup booked · ${r.shiprocket?.courier_name || 'courier'}${r.shiprocket?.awb ? ` · AWB ${r.shiprocket.awb}` : ''}`, 'ok');
       reload();
     } catch (err) {
-      busy(btn, false);
+      btns.forEach((b) => busy(b, false));
       const fields = err.data?.fields || {};
       if (err.data?.code === 'shiprocket_details' || Object.keys(fields).some((k) => FIX_LABELS[k])) fixFields(sf.querySelector('#srFix'), o, Object.fromEntries(Object.entries(fields).filter(([k]) => FIX_LABELS[k])), prep?.states || []);
       if (['length_cm', 'breadth_cm', 'height_cm'].some((k) => fields[k])) { const box = el.querySelector('#srParcel'); if (box) box.hidden = false; }
@@ -373,11 +374,14 @@ function nextStep(d) {
       }
       break;
     case 'confirmed':
+      if (ready && !booked && !unpaidOnline && (sr.shipment_id || sr.error)) { bookStep(s, d); break; } // a booking was started: finish it
       Object.assign(s, { title: 'Pack the order', text: `${units} item${units === 1 ? '' : 's'} to pack. Tick them off as they go in the box.`, notify: true });
       s.body = `<ul class="pack-list">${d.items.map((i, n) => `<li><label class="check"><input type="checkbox" data-pack="${n}"><span><b>${i.qty} ×</b> ${esc(i.name)}${i.contents ? `<small>${esc(i.contents)}</small>` : ''}</span></label></li>`).join('')}</ul>
         ${o.notes ? `<div class="step-note"><b>Customer note:</b> ${esc(o.notes)}</div>` : ''}<p class="pack-count" id="packCount"></p>`;
       s.primary = { label: 'Mark as packed', status: 'packed' };
-      s.more = [{ label: 'Print packing slip', click: '#print' }, ...(ready && !booked ? [{ label: 'Book courier pickup', scroll: '#srForm' }] : []), cancel];
+      // booking straight away also marks it packed
+      if (ready && !booked) s.body += bookForm(d, { button: true, hidden: true });
+      s.more = [{ label: 'Print packing slip', click: '#print' }, ...(ready && !booked ? [{ label: 'Book courier pickup now', reveal: '#stepBook' }] : []), cancel];
       break;
     case 'packed':
       if (booked) {
@@ -387,11 +391,7 @@ function nextStep(d) {
         s.more = [{ label: 'Refresh tracking', click: '#srSync' }, { label: 'Mark as shipped', status: 'shipped', notify: true }].filter((x) => x.label !== s.primary.label);
         s.notify = true;
       } else if (ready && !unpaidOnline) {
-        Object.assign(s, { title: 'Book the courier pickup', text: cod ? `Shiprocket assigns a courier; they collect ${inr(o.total)} cash at the door.` : 'Shiprocket assigns a courier and prints the label.' });
-        s.primary = { label: 'Book pickup with Shiprocket', scroll: '#srForm' };
-        s.more = [{ label: 'Shipped another way', reveal: true }];
-        s.body = shipFields(o, true);
-        s.notify = true;
+        bookStep(s, d);
       } else {
         Object.assign(s, { title: 'Ship the parcel', text: 'Add the courier and tracking number so the customer can follow the parcel.', notify: true });
         s.body = shipFields(o, false);
@@ -423,17 +423,32 @@ function nextStep(d) {
   if (o.status !== 'placed' && o.status !== 'cancelled' && callFirst && !s.body.includes('step-warn')) s.body = `<div class="step-warn">${icon('phone')}<span><b>Mobile not verified</b> — call before shipping.</span></div>${s.body}`;
   return s;
 }
+// Ship step with two ways: book a Shiprocket pickup right here (default), or enter another courier's tracking.
+function bookStep(s, d) {
+  const o = d.order, sr = o.shiprocket || {}, cod = o.payment_method === 'cod' && o.payment_status !== 'paid';
+  Object.assign(s, {
+    title: sr.shipment_id || sr.error ? 'Finish the courier booking' : 'Ship the parcel',
+    text: cod ? `Book a Shiprocket pickup — the courier collects ${inr(o.total)} cash at the door.` : 'Book a Shiprocket pickup — a courier is assigned and the label is ready to print.',
+    notify: true, mode: true,
+  });
+  s.body = `<div class="seg ship-mode" role="tablist" aria-label="How to ship">
+      <button type="button" role="tab" class="on" aria-selected="true" data-ship-mode="sr">Shiprocket pickup</button>
+      <button type="button" role="tab" aria-selected="false" data-ship-mode="manual">Another way</button></div>
+    ${bookForm(d)}${shipFields(o, true, false)}`;
+  s.primary = { label: sr.shipment_id ? 'Continue booking' : 'Book pickup with Shiprocket', book: true };
+  s.more = [];
+}
 function deliveredAction(o, pay) {
   const cash = o.payment_method === 'cod' && o.payment_status !== 'paid';
   if (cash && pay) return { label: `Delivered · ${inr(o.total)} cash collected`, status: 'delivered', paid: true, confirm: { title: 'Delivered and cash received?', text: `Marks ${o.order_no} delivered and records ${inr(o.total)} as collected.`, ok: 'Yes, both' } };
   return { label: 'Mark delivered', status: 'delivered' };
 }
-function shipFields(o, hidden) {
+function shipFields(o, hidden, button = hidden) {
   return `<div class="step-fields" id="stepShip"${hidden ? ' hidden' : ''}>
     <div class="form-row"><div class="field" data-field="courier"><label for="sCr">Courier</label><input id="sCr" value="${esc(o.courier || '')}" maxlength="80" placeholder="e.g. Delhivery"></div>
     <div class="field" data-field="tracking_no"><label for="sTn">Tracking number</label><input id="sTn" value="${esc(o.tracking_no || '')}" maxlength="80" inputmode="text"></div></div>
     <div class="field" data-field="tracking_url"><label for="sTu">Tracking link <i>(optional)</i></label><input id="sTu" type="url" value="${esc(o.tracking_url || '')}" maxlength="300" placeholder="https://"></div>
-    ${hidden ? '<button type="button" class="btn btn-primary btn-block" data-ship-manual>Mark as shipped</button>' : ''}</div>`;
+    ${button ? '<button type="button" class="btn btn-primary btn-block" data-ship-manual>Mark as shipped</button>' : ''}</div>`;
 }
 function stepCard(d, s) {
   const o = d.order, idx = TRACK.findIndex(([k]) => k === o.status);
@@ -444,7 +459,7 @@ function stepCard(d, s) {
     ${o.status === 'cancelled' ? '' : `<ol class="tracker">${TRACK.map(([k, l], i) => `<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><i></i><span>${l}</span></li>`).join('')}</ol>`}
     <div class="step-head"><small>${s.tone === 'done' ? 'Status' : 'Next step'}</small><h3>${esc(s.title)}</h3><p>${s.text}</p></div>
     ${s.body}
-    ${s.notify && o.status !== 'delivered' ? `<div class="step-notify"><span>Tell the customer:</span><label class="check"><input type="checkbox" id="sWa" checked> WhatsApp</label><label class="check"><input type="checkbox" id="sEm" ${o.email ? 'checked' : 'disabled'}> Email</label></div>` : ''}
+    ${s.notify && o.status !== 'delivered' ? `<div class="step-notify" id="stepNotify"${s.mode ? ' hidden' : ''}><span>Tell the customer:</span><label class="check"><input type="checkbox" id="sWa" checked> WhatsApp</label><label class="check"><input type="checkbox" id="sEm" ${o.email ? 'checked' : 'disabled'}> Email</label></div>` : ''}
     ${s.primary ? `<div class="step-go">${btn(s.primary, 0, s.primary.ghost ? 'btn-line btn-block' : 'btn-primary btn-block btn-lg')}</div>` : ''}
     ${s.more.length ? `<div class="step-more">${s.more.map((a, i) => btn(a, i + (s.primary ? 1 : 0), a.danger ? 'btn-ghost danger-txt' : 'btn-line btn-sm')).join('')}</div>` : ''}
   </section>
@@ -488,6 +503,8 @@ function bindStep(el, d, s, reload) {
   el.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', async () => {
     const a = acts[Number(b.dataset.step)];
     if (!a) return;
+    if (a.book && mode === 'manual') { run({ status: 'shipped', fields: true }, b); return; }
+    if (a.book) { const f = card.querySelector('#srForm'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); f.requestSubmit(); } return; }
     if (a.click) { el.querySelector(a.click)?.click(); return; }
     if (a.scroll) {
       const t = el.querySelector(a.scroll);
@@ -498,8 +515,26 @@ function bindStep(el, d, s, reload) {
       setTimeout(() => box?.classList.remove('pulse'), 1600);
       return;
     }
-    if (a.reveal) { const f = card.querySelector('#stepShip'); f.hidden = false; f.querySelector('input')?.focus(); b.hidden = true; return; }
+    if (a.reveal) {
+      const f = card.querySelector(typeof a.reveal === 'string' ? a.reveal : '#stepShip');
+      f.hidden = false; b.hidden = true;
+      f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      f.querySelector('input:not([type=hidden]), select:not([disabled])')?.focus({ preventScroll: true });
+      return;
+    }
     run(a, b);
+  }));
+  // Ship step: Shiprocket pickup | Another way — the main button follows the choice
+  let mode = 'sr';
+  const modes = [...card.querySelectorAll('[data-ship-mode]')];
+  modes.forEach((t) => t.addEventListener('click', () => {
+    mode = t.dataset.shipMode;
+    modes.forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', String(x === t)); });
+    card.querySelector('#stepBook').hidden = mode !== 'sr';
+    card.querySelector('#stepShip').hidden = mode !== 'manual';
+    const nt = card.querySelector('#stepNotify'); if (nt) nt.hidden = mode !== 'manual';
+    el.querySelectorAll('[data-step="0"]').forEach((x) => { x.textContent = mode === 'manual' ? 'Mark as shipped' : s.primary.label; });
+    if (mode === 'manual') card.querySelector('#sCr')?.focus({ preventScroll: true });
   }));
   card.querySelector('[data-ship-manual]')?.addEventListener('click', (e) => run({ status: 'shipped', fields: true }, e.currentTarget));
   // packing tick-list
@@ -517,12 +552,8 @@ function bindStep(el, d, s, reload) {
 // Courier pickup through Shiprocket: book → (courier picks up) → tracking updates move the order forward
 function shipCard(d) {
   const o = d.order, sr = o.shiprocket || {}, ready = d.shipping?.ready;
-  const parcel = { ...(d.shipping?.parcel || {}), ...(sr.parcel ? { weight_kg: sr.parcel.weight, length_cm: sr.parcel.length, breadth_cm: sr.parcel.breadth, height_cm: sr.parcel.height } : {}) };
   const booked = sr.awb && sr.pickup_requested;
   const history = (sr.history || []).length ? `<p class="muted" style="font-size:.76rem;margin:8px 0 0">Earlier bookings cancelled: ${sr.history.map((h) => esc(h.awb || `#${h.sr_order_id}`)).join(', ')}</p>` : '';
-  if (!ready) {
-    if (!booked) return `<div class="card ship-card"><h3>Courier pickup</h3><p class="muted" style="font-size:.84rem;margin:0">Connect Shiprocket to book courier pickups from this page: add <span class="mono">SHIPROCKET_EMAIL</span> and <span class="mono">SHIPROCKET_PASSWORD</span> (an API user from Shiprocket → Settings → API) to the server. Until then, enter the courier and tracking number above.</p></div>`;
-  }
   if (booked) {
     const canCancel = !sr.picked_up && !['shipped', 'out_for_delivery', 'delivered'].includes(o.status) && ready;
     const acts = (sr.activities || []).slice(0, 3);
@@ -545,12 +576,20 @@ function shipCard(d) {
       </div>
       <p class="muted" style="font-size:.76rem;margin:8px 0 0">Courier updates move the order to Shipped, Out for delivery and Delivered automatically.</p>${history}</div>`;
   }
-  if (['cancelled', 'delivered'].includes(o.status)) return '';
+  return ''; // not booked yet: the booking form lives in the Next step card (bookForm)
+}
+
+// The Shiprocket booking form, shown inside the Next step card. `button`: its own submit button (when the
+// card's main button does something else, e.g. "Mark as packed"); `hidden`: revealed by a step action.
+function bookForm(d, { button = false, hidden = false } = {}) {
+  const o = d.order, sr = o.shiprocket || {};
+  const parcel = { ...(d.shipping?.parcel || {}), ...(sr.parcel ? { weight_kg: sr.parcel.weight, length_cm: sr.parcel.length, breadth_cm: sr.parcel.breadth, height_cm: sr.parcel.height } : {}) };
+  const history = (sr.history || []).length ? `<p class="muted" style="font-size:.76rem;margin:8px 0 0">Earlier bookings cancelled: ${sr.history.map((h) => esc(h.awb || `#${h.sr_order_id}`)).join(', ')}</p>` : '';
   const unpaidOnline = o.payment_method === 'razorpay' && o.payment_status !== 'paid';
   const cash = o.payment_method === 'cod' && o.payment_status !== 'paid';
   const v = (x) => (x == null ? '' : esc(x));
   const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
-  return `<div class="card ship-card"><h3>Courier pickup · Shiprocket</h3>
+  return `<div class="step-book" id="stepBook"${hidden ? ' hidden' : ''}>
     ${sr.error ? `<div class="alert err" style="margin-bottom:10px"><b>Booking stopped at: ${esc({ create: 'creating the Shiprocket order', awb: 'assigning a courier', pickup: 'requesting the pickup' }[sr.error.step] || sr.error.step)}.</b> ${esc(sr.error.message)}</div>` : ''}
     ${unpaidOnline ? '<div class="alert info" style="margin-bottom:10px">Waiting for the online payment — book the pickup once it is paid.</div>' : ''}
     <form class="form" id="srForm" novalidate>
@@ -574,7 +613,7 @@ function shipCard(d) {
         <div class="sr-fix" id="srFix" hidden></div>`}
       <div class="row-between sr-go">
         <span style="font-size:.84rem">${cash ? `Courier collects <b>${inr(o.total)}</b> cash` : unpaidOnline ? 'Online payment pending' : 'Prepaid — courier collects nothing'}</span>
-        <button class="btn btn-primary" type="submit" id="srGo" ${unpaidOnline ? 'disabled' : ''}>${sr.shipment_id ? 'Continue booking' : 'Book pickup with Shiprocket'}</button>
+        ${button ? `<button class="btn btn-primary" type="submit" id="srGo" ${unpaidOnline ? 'disabled' : ''}>${sr.shipment_id ? 'Continue booking' : 'Book pickup with Shiprocket'}</button>` : ''}
       </div>
     </form>${history}</div>`;
 }
