@@ -27,13 +27,13 @@ const order = (extra = {}) => ({
 const KEYS = { SHIPROCKET_EMAIL: 'api@gomo.in', SHIPROCKET_PASSWORD: 'pw' };
 const setup = (o = order(), extra = {}) => { const m = memDb({ orders: { [NO]: o }, settings: { store: { email: 's@gomo.in' } } }); return { m, env: { ...m, ...KEYS, ...extra } }; };
 const res = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-function shiprocket() {
+function shiprocket(addrs) {
   const calls = [];
   const f = vi.fn(async (url, init = {}) => {
     const u = url.replace('https://apiv2.shiprocket.in/v1/external', '');
     calls.push({ url: u, body: init.body ? JSON.parse(init.body) : null });
     if (u === '/auth/login') return res(200, { token: 't' });
-    if (u === '/settings/company/pickup') return res(200, { data: { shipping_address: [
+    if (u === '/settings/company/pickup') return res(200, { data: { shipping_address: addrs || [
       { pickup_location: 'Home', status: 2, phone_verified: 1, is_primary_location: 1, city: 'Kolkata', pin_code: '700029', address: '1 Lake Rd' },
       { pickup_location: 'Warehouse', status: 2, phone_verified: 1, is_primary_location: 0, city: 'Howrah', pin_code: '711101', address: '9 GT Rd' },
       { pickup_location: 'Old', status: 0, phone_verified: 1, is_primary_location: 0 },
@@ -142,5 +142,22 @@ describe('prepare booking', () => {
   });
   it('packers (orders permission) can open it', () => {
     expect(areaFor('GET', `/api/admin/orders/${NO}/shiprocket/prepare`)).toBe('orders');
+  });
+
+  it('a Shiprocket nickname with stray spaces ("EARTHEN ") still matches, and Shiprocket gets its own spelling', async () => {
+    const addrs = [{ pickup_location: 'EARTHEN ', status: 2, phone_verified: 1, is_primary_location: 1, city: 'Shyamnagar', pin_code: '743127', address: '18/2 Nagbagan road' }];
+    // picked on the order page (the admin trims nothing, the server trims its input)
+    { const { env } = setup(); const sr = shiprocket(addrs);
+      await bookShipment(env, NO, { pickup_location: 'EARTHEN' }, admin, sr.f);
+      expect(sr.created().pickup_location).toBe('EARTHEN '); }
+    // server default typed without the space, different case
+    { const { env } = setup(order(), { SHIPROCKET_PICKUP_LOCATION: 'earthen' }); const sr = shiprocket(addrs);
+      await bookShipment(env, NO, {}, admin, sr.f);
+      expect(sr.created().pickup_location).toBe('EARTHEN ');
+      const p = await prepareBooking(env, NO, shiprocket(addrs).f);
+      expect(p.default_pickup).toBe('EARTHEN '); }
+    // a name that really is not there still fails, and the message lists the real ones
+    { const { env } = setup(); const sr = shiprocket(addrs);
+      await expect(bookShipment(env, NO, { pickup_location: 'Home' }, admin, sr.f)).rejects.toThrow(/Yours: “EARTHEN”/); }
   });
 });

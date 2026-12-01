@@ -163,12 +163,19 @@ const pickedUp = (sr) => Boolean(sr?.picked_up) || FLOW.indexOf(mapCourierStatus
 
 // ------------------------------------------------------------------ helpers
 
+// Shiprocket nicknames can carry stray spaces ("EARTHEN ") that the browser never shows, and our own inputs are
+// trimmed — so names are matched loosely, but Shiprocket is always sent its own spelling, which it matches exactly.
+export const pickupKey = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+const findPickup = (list, name) => list.find((p) => p.name === name) || list.find((p) => pickupKey(p.name) === pickupKey(name)) || null;
+
 async function pickupLocation(env, cfg, f) {
-  // Worker variable SHIPROCKET_PICKUP_LOCATION (the exact "Pickup Location" name in Shiprocket) wins,
-  // then the choice in Admin → Settings → Shipping, then the account's primary address.
-  const fromEnv = String(env.SHIPROCKET_PICKUP_LOCATION || '').trim();
-  if (fromEnv) return fromEnv;
-  if (cfg?.pickup_location) return cfg.pickup_location;
+  // Worker variable SHIPROCKET_PICKUP_LOCATION wins, then the choice in Admin → Settings → Shipping,
+  // then the account's primary address.
+  const wanted = String(env.SHIPROCKET_PICKUP_LOCATION || '').trim() || String(cfg?.pickup_location || '').trim();
+  if (wanted) {
+    const list = await listPickups(env, f).catch(() => null);
+    return (list && findPickup(list, wanted)?.name) || wanted; // list unavailable: send it as configured
+  }
   const list = await listPickups(env, f);
   const pick = defaultPickup(list);
   if (!pick) {
@@ -188,8 +195,11 @@ async function chosenPickup(env, cfg, wanted, f) {
   const name = String(wanted || '').trim();
   if (!name) return pickupLocation(env, cfg, f); // none picked: SHIPROCKET_PICKUP_LOCATION, Settings, then the primary address
   const list = await listPickups(env, f);
-  const hit = list.find((p) => p.name === name);
-  if (!hit) throw new HttpError(422, `“${name}” is not a pickup address in your Shiprocket account.`, { fields: { pickup_location: 'Pick one of your Shiprocket pickup addresses.' } });
+  const hit = findPickup(list, name);
+  if (!hit) {
+    const have = list.map((p) => `“${p.name.trim()}”`).join(', ');
+    throw new HttpError(422, `“${name}” is not a pickup address in your Shiprocket account.${have ? ` Yours: ${have}.` : ''}`, { fields: { pickup_location: 'Pick one of your Shiprocket pickup addresses.' } });
+  }
   if (!hit.active) throw new HttpError(422, `“${name}” is not active in Shiprocket yet (its phone must be verified there).`, { fields: { pickup_location: 'This address is not confirmed in Shiprocket.' } });
   return hit.name;
 }
@@ -511,7 +521,8 @@ export async function prepareBooking(env, orderNo, f = fetch) {
   return {
     pickups,
     pickups_error,
-    default_pickup: serverDefault || cfg.pickup_location || defaultPickup(pickups),
+    // the exact Shiprocket spelling, so the order page pre-selects it
+    default_pickup: (() => { const want = serverDefault || cfg.pickup_location; return want ? (findPickup(pickups, want)?.name || want) : defaultPickup(pickups); })(),
     pickup_locked: false,
     parcel: { weight_kg: cfg.weight_kg, length_cm: cfg.length_cm, breadth_cm: cfg.breadth_cm, height_cm: cfg.height_cm },
     issues: shippingIssues(order),
