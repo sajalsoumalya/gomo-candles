@@ -1,5 +1,5 @@
 import { HttpError, json, readJson, nowIso, clientIp, STATUS_LABELS } from './util.js';
-import { getSettings, integrations, saveSettings, validateSettingsInput, DEFAULT_TEMPLATES, EVENTS } from './settings.js';
+import { getSettings, integrations, saveSettings, validateSettingsInput, DEFAULT_TEMPLATES, EVENTS, ALERT_KINDS } from './settings.js';
 import { deliver, render, paymentLabel } from './notify.js';
 import { isValidEmail, normalizePhone } from './validate.js';
 import { adminEmails } from './auth.js';
@@ -18,6 +18,7 @@ export async function adminGetSettings(env) {
     integrations: { ...integrations(env), sms: smsReady(env, settings.sms) },
     otp_channels: otpChannels(env, settings),
     defaults: { templates: DEFAULT_TEMPLATES },
+    alert_kinds: ALERT_KINDS,
     events: EVENTS,
     admin_emails: adminEmails(env),
     placeholders: ['name', 'full_name', 'phone', 'order_no', 'items', 'subtotal', 'savings', 'shipping', 'total', 'payment', 'status',
@@ -67,6 +68,32 @@ export async function adminTestNotification(request, env) {
     html: channel === 'email' ? `<p style="font-family:Helvetica,Arial,sans-serif;font-size:15px">${text}</p>` : null,
   });
   return json({ result });
+}
+
+/**
+ * POST /api/admin/alert-test { name, whatsapp?, email?, alerts? } — Settings → Notifications: send one person a test
+ * on each channel they have, saying which alerts they will get.
+ */
+export async function adminTestAlert(request, env) {
+  const body = await readJson(request).catch(() => ({}));
+  const settings = await getSettings(env);
+  const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const raw = String(body.whatsapp || '').replace(/\D/g, '');
+  const ten = normalizePhone(raw);
+  const wa = raw ? (ten ? '91' + ten : raw) : '';
+  const email = String(body.email || '').trim().toLowerCase();
+  if (wa && !/^\d{10,15}$/.test(wa)) throw new HttpError(422, 'Enter a valid WhatsApp number.', { fields: { whatsapp: 'Use a 10-digit mobile, or the number with country code.' } });
+  if (email && !isValidEmail(email)) throw new HttpError(422, 'Enter a valid email address.', { fields: { email: 'Enter a valid email.' } });
+  if (!wa && !email) throw new HttpError(422, 'Add a WhatsApp number or an email first.');
+  const kinds = ALERT_KINDS.filter((k) => body.alerts?.[k.id] !== false).map((k) => k.label.toLowerCase());
+  const text = `Hi${name ? ' ' + name : ''}, this is a test from ${settings.store.name} admin. You will get order alerts here${kinds.length ? `: ${kinds.join(', ')}` : ''}.`;
+  const results = [];
+  if (wa) results.push({ channel: 'whatsapp', to: wa, ...(await deliver(env, { channel: 'whatsapp', to: wa, event: 'test', text })) });
+  if (email) {
+    results.push({ channel: 'email', to: email, ...(await deliver(env, { channel: 'email', to: email, event: 'test', text, subject: `${settings.store.name}: test order alert`,
+      html: `<p style="font-family:Helvetica,Arial,sans-serif;font-size:15px">${text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</p>` })) });
+  }
+  return json({ results });
 }
 
 export async function adminListNotifications(request, env) {

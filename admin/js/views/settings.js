@@ -83,6 +83,103 @@ function draw(el, d) {
   });
 }
 
+// Settings → Notifications: customer messages on/off, and the team members who get order alerts on WhatsApp / email.
+const ALERT_HELP = { new_order: 'Every new order, with items, total and address.', cancelled: 'When an order is cancelled (by you or the customer).', issues: 'A payment needing attention, e.g. paid after it was cancelled.' };
+const prettyWa = (w) => (/^91\d{10}$/.test(w || '') ? `+91 ${w.slice(2, 7)} ${w.slice(7)}` : w ? `+${w}` : '');
+function notifyPanel(p, d, root) {
+  const n = d.settings.notify;
+  const kinds = d.alert_kinds || [{ id: 'new_order', label: 'New orders' }, { id: 'cancelled', label: 'Cancellations' }, { id: 'issues', label: 'Payment problems' }];
+  const list = (n.contacts || []).map((c) => ({ ...c, alerts: { ...c.alerts } }));
+  const reachesNew = list.some((c) => c.active !== false && c.alerts?.new_order !== false && (c.whatsapp || c.email));
+  p.innerHTML = `
+    <div class="card form"><h3>Messages to customers</h3>
+      <div class="integ"><span><b>WhatsApp to customers</b><small>Order placed, confirmed, shipped, delivered…</small></span><label class="switch"><input type="checkbox" id="ncw" ${n.customer_whatsapp ? 'checked' : ''}><i></i></label></div>
+      <div class="integ"><span><b>Email to customers</b><small>Only when the customer gave an email.</small></span><label class="switch"><input type="checkbox" id="nce" ${n.customer_email ? 'checked' : ''}><i></i></label></div></div>
+    <div class="card mt alert-card"><div class="row-between"><h3 style="margin:0">Team order alerts</h3><button class="btn btn-primary btn-sm" id="acAdd">${icon('plus')} Add person</button></div>
+      <p class="muted" style="font-size:.84rem;line-height:1.55;margin:6px 0 4px">Who hears about <b>new orders</b> — e.g. “🛎️ New order GM-… — ₹199 (Paid online)” — and cancellations, on WhatsApp and/or email. Each person picks what they get.</p>
+      ${reachesNew ? '' : `<div class="alert info" style="margin:8px 0 0">Nobody gets new-order alerts yet, so they go by email to the super admin (${esc((d.admin_emails || []).join(', ') || 'ADMIN_EMAILS')}).</div>`}
+      <div class="ac-list">${list.map((c, i) => `<div class="ac-row${c.active === false ? ' off' : ''}" data-i="${i}">
+        <span class="avatar">${esc((c.name || c.email || c.whatsapp || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="who"><b>${esc(c.name || 'Unnamed')}</b>
+          <span class="ac-ways">${c.whatsapp ? `<span>${icon('wa')} ${esc(prettyWa(c.whatsapp))}</span>` : ''}${c.email ? `<span>${icon('mail')} ${esc(c.email)}</span>` : ''}</span>
+          <span class="ac-kinds">${kinds.filter((k) => c.alerts?.[k.id] !== false).map((k) => `<em>${esc(k.label)}</em>`).join('') || '<em class="none">No alerts chosen</em>'}</span></span>
+        <span class="ac-acts">
+          <label class="switch" title="${c.active === false ? 'Paused' : 'Getting alerts'}"><input type="checkbox" data-ac-on ${c.active === false ? '' : 'checked'} aria-label="Alerts on for ${esc(c.name)}"><i></i></label>
+          <button class="btn btn-line btn-sm" data-ac-test>Test</button>
+          <button class="btn btn-line btn-sm" data-ac-edit aria-label="Edit ${esc(c.name)}">${icon('edit')}</button>
+          <button class="btn btn-ghost btn-sm" data-ac-del aria-label="Remove ${esc(c.name)}">${icon('trash')}</button></span>
+      </div>`).join('') || '<p class="muted ac-empty">No one added yet. Add yourself, your partner or your packer.</p>'}</div>
+    </div>`;
+
+  // Saves the whole notifications block; returns the server's field errors (if any) instead of throwing.
+  const persist = async (contacts, okMsg) => {
+    try {
+      const next = await api('/api/admin/settings', { method: 'PUT', body: { notify: { customer_whatsapp: p.querySelector('#ncw').checked, customer_email: p.querySelector('#nce').checked, contacts } } });
+      Object.assign(d, next);
+      toast(okMsg, 'ok');
+      draw(root, d);
+      return null;
+    } catch (e) { if (!e.data?.fields) toast(e.message, 'err'); return e.data?.fields || {}; }
+  };
+  p.querySelectorAll('#ncw, #nce').forEach((x) => x.addEventListener('change', () => persist(list, 'Saved')));
+
+  const edit = (i) => {
+    const c = i == null ? { name: '', whatsapp: '', email: '', alerts: { new_order: true, cancelled: true, issues: true }, active: true } : list[i];
+    openDialog({
+      title: i == null ? 'Add a person' : `Edit ${c.name || 'person'}`,
+      body: `<form class="form" id="acForm" novalidate>
+        <div class="field" data-field="name"><label for="acN">Name</label><input id="acN" maxlength="60" value="${esc(c.name)}" placeholder="e.g. Priya (packing)" autocomplete="off"><div class="err"></div></div>
+        <div class="field" data-field="whatsapp"><label for="acW">WhatsApp number <i>(optional)</i></label><input id="acW" inputmode="tel" value="${esc(c.whatsapp ? (/^91\d{10}$/.test(c.whatsapp) ? c.whatsapp.slice(2) : c.whatsapp) : '')}" placeholder="9876543210"><div class="hint">10-digit Indian mobile, or with country code.</div><div class="err"></div></div>
+        <div class="field" data-field="email"><label for="acE">Email <i>(optional)</i></label><input id="acE" type="email" value="${esc(c.email)}" placeholder="name@example.com" autocomplete="off"><div class="err"></div></div>
+        <div class="field"><label>Send them</label><div class="ac-pick">${kinds.map((k) => `<label class="check"><input type="checkbox" data-kind="${esc(k.id)}" ${c.alerts?.[k.id] !== false ? 'checked' : ''}><span><b>${esc(k.label)}</b><small>${esc(ALERT_HELP[k.id] || '')}</small></span></label>`).join('')}</div></div>
+      </form>`,
+      foot: `<button class="btn btn-line" data-dismiss>Cancel</button><button class="btn btn-primary" id="acSave">${i == null ? 'Add person' : 'Save'}</button>`,
+      onMount(h) {
+        const f = h.el.querySelector('#acForm');
+        const read = () => ({ ...c, name: f.querySelector('#acN').value, whatsapp: f.querySelector('#acW').value, email: f.querySelector('#acE').value,
+          alerts: Object.fromEntries([...f.querySelectorAll('[data-kind]')].map((x) => [x.dataset.kind, x.checked])) });
+        f.addEventListener('submit', (e) => { e.preventDefault(); h.el.querySelector('#acSave').click(); });
+        h.el.querySelector('#acSave').addEventListener('click', async (e) => {
+          const one = read();
+          f.querySelectorAll('.field').forEach((x) => { x.classList.remove('has-err'); const er = x.querySelector('.err'); if (er) er.textContent = ''; });
+          if (!one.name.trim()) { showFieldErrors(f, { name: 'Add a name.' }); return; }
+          if (!one.whatsapp.trim() && !one.email.trim()) { showFieldErrors(f, { whatsapp: 'Add a WhatsApp number or an email.' }); return; }
+          const next = i == null ? [...list, one] : list.map((x, j) => (j === i ? one : x));
+          const at = i == null ? next.length - 1 : i;
+          const btn = e.currentTarget; // currentTarget is gone after the await
+          busy(btn, true);
+          const errs = await persist(next, i == null ? `${one.name.trim()} added` : 'Saved');
+          if (!errs) { h.close(true); return; }
+          busy(btn, false);
+          const mine = Object.fromEntries(Object.entries(errs).filter(([k]) => k.startsWith(`notify.contacts.${at}.`)).map(([k, v]) => [k.split('.').pop(), v]));
+          if (Object.keys(mine).length) showFieldErrors(f, mine); else toast(Object.values(errs)[0] || 'Could not save', 'err');
+        });
+        setTimeout(() => f.querySelector('#acN').focus(), 50);
+      },
+    });
+  };
+  p.querySelector('#acAdd').addEventListener('click', () => edit(null));
+  p.querySelectorAll('.ac-row').forEach((row) => {
+    const i = Number(row.dataset.i), c = list[i];
+    row.querySelector('[data-ac-edit]').addEventListener('click', () => edit(i));
+    row.querySelector('[data-ac-on]').addEventListener('change', (e) => persist(list.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)), e.target.checked ? `${c.name || 'Alerts'} on` : `${c.name || 'Alerts'} paused`));
+    row.querySelector('[data-ac-del]').addEventListener('click', async () => {
+      if (!(await confirmDialog({ title: `Remove ${c.name || 'this person'}?`, message: 'They will stop getting order alerts.', confirmText: 'Remove', danger: true }))) return;
+      persist(list.filter((_, j) => j !== i), 'Removed');
+    });
+    row.querySelector('[data-ac-test]').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      busy(btn, true, 'Sending…');
+      try {
+        const { results } = await api('/api/admin/alert-test', { method: 'POST', body: { name: c.name, whatsapp: c.whatsapp, email: c.email, alerts: c.alerts } });
+        const bad = results.filter((r) => r.status !== 'sent');
+        toast(bad.length ? bad.map((r) => `${r.channel === 'email' ? 'Email' : 'WhatsApp'}: ${r.status}${r.error ? ` — ${r.error}` : ''}`).join(' · ') : `Test sent on ${results.map((r) => (r.channel === 'email' ? 'email' : 'WhatsApp')).join(' and ')}`, bad.length ? 'err' : 'ok');
+      } catch (err) { toast(err.message, 'err'); }
+      busy(btn, false);
+    });
+  });
+}
+
 // Settings → Shipping → Shiprocket: pickup address, default parcel, automatic status updates.
 function shiprocketSettings(p, d, save) {
   const sr = d.settings.shiprocket || {};
@@ -233,20 +330,7 @@ function panel(p, d, root) {
     f.addEventListener('submit', (e) => { e.preventDefault(); save('payments', { cod: f.querySelector('#pc').checked, razorpay: f.querySelector('#pr').checked }, f.querySelector('[type=submit]'), f); });
   }
 
-  if (tab === 'notify') {
-    const n = s.notify;
-    p.innerHTML = `<form class="card form" novalidate><h3>Who gets notified</h3>
-      <div class="integ"><span><b>WhatsApp to customers</b><small>Order placed, confirmed, shipped, delivered…</small></span><label class="switch"><input type="checkbox" id="ncw" ${n.customer_whatsapp ? 'checked' : ''}><i></i></label></div>
-      <div class="integ"><span><b>Email to customers</b><small>Only when the customer gave an email.</small></span><label class="switch"><input type="checkbox" id="nce" ${n.customer_email ? 'checked' : ''}><i></i></label></div>
-      <div class="field" data-field="admin_whatsapp"><label for="naw">New-order alerts on WhatsApp</label><textarea id="naw" rows="2" placeholder="919876543210">${esc(n.admin_whatsapp.join('\n'))}</textarea><div class="hint">One number per line (up to 5).</div></div>
-      <div class="field" data-field="admin_emails"><label for="nae">New-order alerts by email</label><div class="hint" style="margin:-2px 0 6px">If both alert lists are empty, new-order emails go to the super admin (${esc(d.admin_emails.join(", "))}).</div><textarea id="nae" rows="2" placeholder="orders@your-domain.com">${esc(n.admin_emails.join('\n'))}</textarea></div>
-      <div><button class="btn btn-primary" type="submit">Save notifications</button></div></form>`;
-    const f = p.querySelector('form');
-    f.addEventListener('submit', (e) => {
-      e.preventDefault();
-      save('notify', { customer_whatsapp: f.querySelector('#ncw').checked, customer_email: f.querySelector('#nce').checked, admin_whatsapp: f.querySelector('#naw').value, admin_emails: f.querySelector('#nae').value }, f.querySelector('[type=submit]'), f);
-    });
-  }
+  if (tab === 'notify') notifyPanel(p, d, root);
 
   if (tab === 'templates') {
     const t = s.templates;
@@ -546,9 +630,10 @@ async function teamPanel(p) {
     row.querySelector('[data-approve]').addEventListener('click', async (e) => {
       const role = sel.value, areas = role === 'custom' ? picked(row) : undefined;
       if (role === 'custom' && !areas.length) { toast('Tick at least one page they can open.', 'err'); return; }
-      busy(e.currentTarget, true);
+      const btn = e.currentTarget; // currentTarget is gone after the await
+      busy(btn, true);
       try { await api('/api/admin/staff', { method: 'PUT', body: { email, name: r.name, role, areas } }); toast(`${r.name || email} approved`, 'ok'); teamPanel(p); }
-      catch (err) { busy(e.currentTarget, false); toast(err.message, 'err'); }
+      catch (err) { busy(btn, false); toast(err.message, 'err'); }
     });
     row.querySelector('[data-decline]').addEventListener('click', async () => {
       if (!(await confirmDialog({ title: 'Decline this request?', message: `${email} won’t be able to open the admin panel or ask again.`, confirmText: 'Decline', danger: true }))) return;

@@ -851,3 +851,28 @@ a.item-row small{display:block;color:var(--muted);font-size:.76rem;margin-top:2p
   .team-row[data-email] [data-editm]{margin-left:46px}
   .team-row .who b,.team-row .who small{overflow-wrap:anywhere}
 }
+/* Settings → Notifications: team order alerts */
+.ac-list{margin-top:6px}
+.ac-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ac-row:last-child{border-bottom:0}
+.ac-row .who{flex:1;min-width:0;display:grid;gap:4px}
+.ac-row .who b{overflow-wrap:anywhere}
+.ac-row.off .who,.ac-row.off .avatar{opacity:.5}
+.ac-ways{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--ink-2)}
+.ac-ways span{display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+.ac-ways svg{width:14px;height:14px;flex:none}
+.ac-kinds{display:flex;flex-wrap:wrap;gap:4px}
+.ac-kinds em{font-style:normal;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#f6ece3;color:var(--rust,#9c5530)}
+.ac-kinds em.none{background:#f1f1f1;color:var(--muted)}
+.ac-acts{display:flex;align-items:center;gap:6px;flex:none}
+.ac-empty{font-size:.86rem;margin:10px 0 2px}
+.ac-pick{display:grid;gap:8px}
+.ac-pick .check{align-items:flex-start}
+.ac-pick .check span{display:grid;gap:2px}
+.ac-pick .check small{color:var(--muted);font-size:.76rem}
+@media (max-width:640px){
+  .ac-row{flex-wrap:wrap;row-gap:10px;align-items:flex-start}
+  .ac-row .who{flex-basis:calc(100% - 50px)}
+  .ac-acts{margin-left:46px}
+  .alert-card .row-between{flex-wrap:wrap;gap:10px}
+}

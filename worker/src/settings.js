@@ -64,7 +64,9 @@ export const DEFAULT_SETTINGS = {
   payments: { cod: true, razorpay: false },
   // GST invoices. Leave gstin empty to print a plain "Invoice" without tax lines.
   invoice: { legal_name: '', gstin: '', address: '', state: '', hsn: '3406', gst_rate: 5, prefix: 'GM' },
-  notify: { customer_whatsapp: true, customer_email: true, admin_whatsapp: [], admin_emails: [] },
+  // contacts: the team members who get order alerts (Settings → Notifications). admin_whatsapp / admin_emails are the
+  // older plain lists; getSettings turns them into contacts so there is one source.
+  notify: { customer_whatsapp: true, customer_email: true, admin_whatsapp: [], admin_emails: [], contacts: [] },
   templates: DEFAULT_TEMPLATES,
   otp: { whatsapp_first: true, sms_fallback: true, daily_sms_cap: 300, message: DEFAULT_OTP_MESSAGE, turnstile_site_key: '' },
   sms: { provider: 'none', sender_id: '', template_id: '', var_name: 'otp', custom: { url: '', method: 'POST', headers: '', body: '', success_match: '' } },
@@ -93,7 +95,66 @@ export async function getSettings(env) {
   for (const k of KEYS) s[k] = merge(DEFAULT_SETTINGS[k], stored[k]);
   if (!s.store.shop_url && env.SHOP_URL) s.store.shop_url = env.SHOP_URL;
   if (s.shipping.free_above === -1) s.shipping.free_above = null;
+  s.notify = withContacts(s.notify);
   return s;
+}
+
+// ------------------------------------------------------------------ order alerts to the team
+/** Kinds of team alert; every contact chooses which ones they get. */
+export const ALERT_KINDS = [
+  { id: 'new_order', label: 'New orders' },
+  { id: 'cancelled', label: 'Cancellations' },
+  { id: 'issues', label: 'Payment problems' },
+];
+const ALERT_IDS = ALERT_KINDS.map((k) => k.id);
+const allAlerts = () => Object.fromEntries(ALERT_IDS.map((k) => [k, true]));
+const MAX_CONTACTS = 20;
+
+/** Older settings kept bare number / email lists: show them as contacts (all alerts on). */
+function withContacts(n) {
+  const out = { ...n, contacts: Array.isArray(n.contacts) ? n.contacts : [] };
+  if (!out.contacts.length && (n.admin_whatsapp?.length || n.admin_emails?.length)) {
+    out.contacts = [
+      ...(n.admin_whatsapp || []).map((w, i) => ({ id: `w${i + 1}`, name: 'WhatsApp alerts', whatsapp: w, email: '', alerts: allAlerts(), active: true })),
+      ...(n.admin_emails || []).map((e, i) => ({ id: `e${i + 1}`, name: 'Email alerts', whatsapp: '', email: e, alerts: allAlerts(), active: true })),
+    ];
+  }
+  out.admin_whatsapp = [];
+  out.admin_emails = [];
+  return out;
+}
+
+/** Who gets an alert of this kind: { whatsapp: ['91…'], email: ['…'] } (active contacts that chose it, no repeats). */
+export function alertRecipients(settings, kind) {
+  const wa = new Set(), em = new Set();
+  for (const c of settings.notify?.contacts || []) {
+    if (!c || c.active === false || c.alerts?.[kind] === false) continue;
+    if (c.whatsapp) wa.add(c.whatsapp);
+    if (c.email) em.add(c.email);
+  }
+  return { whatsapp: [...wa], email: [...em] };
+}
+
+function cleanContacts(list, fields) {
+  if (!Array.isArray(list)) return [];
+  if (list.length > MAX_CONTACTS) fields['notify.contacts'] = `Up to ${MAX_CONTACTS} people.`;
+  const seen = new Set();
+  return list.slice(0, MAX_CONTACTS).map((c, i) => {
+    const f = (k, msg) => { fields[`notify.contacts.${i}.${k}`] = msg; };
+    const name = String(c?.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const email = String(c?.email || '').trim().toLowerCase();
+    const raw = String(c?.whatsapp || '').replace(/\D/g, '');
+    const ten = normalizePhone(raw);
+    const whatsapp = raw ? (ten ? '91' + ten : raw) : '';
+    if (!name) f('name', 'Add a name.');
+    if (!whatsapp && !email) f('whatsapp', 'Add a WhatsApp number or an email.');
+    if (whatsapp && !/^\d{10,15}$/.test(whatsapp)) f('whatsapp', 'Use a 10-digit mobile, or the number with country code.');
+    if (email && !isValidEmail(email)) f('email', 'Enter a valid email.');
+    const id = /^[a-z0-9]{1,16}$/i.test(c?.id || '') && !seen.has(c.id) ? c.id : Math.random().toString(36).slice(2, 10);
+    seen.add(id);
+    const alerts = Object.fromEntries(ALERT_IDS.map((k) => [k, c?.alerts?.[k] !== false]));
+    return { id, name, whatsapp, email, alerts, active: c?.active !== false };
+  });
 }
 
 export function integrations(env) {
@@ -188,20 +249,23 @@ export function validateSettingsInput(body, env, current) {
 
   if (body.notify) {
     const n = body.notify;
-    const toList = (v) => (Array.isArray(v) ? v : String(v || '').split(/[,\n]/)).map((s) => String(s).trim()).filter(Boolean).slice(0, 5);
-    const admin_emails = toList(n.admin_emails).map((e) => e.toLowerCase());
-    if (admin_emails.some((e) => !isValidEmail(e))) fields['notify.admin_emails'] = 'One of the emails is invalid.';
-    const admin_whatsapp = toList(n.admin_whatsapp).map((p) => {
-      const d = p.replace(/\D/g, '');
-      const ten = normalizePhone(d);
-      return ten ? '91' + ten : d;
-    });
-    if (admin_whatsapp.some((p) => !/^\d{10,15}$/.test(p))) fields['notify.admin_whatsapp'] = 'Use numbers with country code.';
+    let contacts;
+    if (Array.isArray(n.contacts)) contacts = cleanContacts(n.contacts, fields);
+    else {
+      // older clients send the two plain lists
+      const toList = (v) => (Array.isArray(v) ? v : String(v || '').split(/[,\n]/)).map((x) => String(x).trim()).filter(Boolean).slice(0, 5);
+      contacts = cleanContacts([
+        ...toList(n.admin_whatsapp).map((w) => ({ name: 'Alerts', whatsapp: w })),
+        ...toList(n.admin_emails).map((e) => ({ name: 'Alerts', email: e })),
+      ], fields);
+      for (const k of Object.keys(fields)) if (k.startsWith('notify.contacts.')) { fields[/email/.test(k) ? 'notify.admin_emails' : 'notify.admin_whatsapp'] = fields[k]; delete fields[k]; }
+    }
     out.notify = {
-      customer_whatsapp: Boolean(n.customer_whatsapp),
-      customer_email: Boolean(n.customer_email),
-      admin_whatsapp,
-      admin_emails,
+      customer_whatsapp: Boolean(n.customer_whatsapp ?? current.notify?.customer_whatsapp ?? true),
+      customer_email: Boolean(n.customer_email ?? current.notify?.customer_email ?? true),
+      admin_whatsapp: [],
+      admin_emails: [],
+      contacts,
     };
   }
 

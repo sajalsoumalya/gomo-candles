@@ -76,6 +76,7 @@ export function areaFor(method, path) {
   if (/^\/api\/admin\/storage/.test(path)) return 'set_storage';
   if (/^\/api\/admin\/shiprocket/.test(path)) return 'set_shipping'; // pickup addresses for Settings → Shipping
   if (/^\/api\/admin\/test-otp/.test(path)) return 'set_signin';
+  if (/^\/api\/admin\/alert-test/.test(path)) return 'set_notify';
   if (/^\/api\/admin\/(test-notification|integrations)/.test(path)) return 'set_integrations';
   if (/^\/api\/admin\/coupons/.test(path)) return 'coupons';
   if (/^\/api\/admin\/(products|offers|media)/.test(path)) return 'catalog';

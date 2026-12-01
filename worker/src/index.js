@@ -13,7 +13,7 @@ import {
   expireUnpaidOrders, customerCancelOrder,
 } from './orders.js';
 import {
-  adminGetSettings, adminPutSettings, adminTestNotification, adminListNotifications, adminRetryNotification,
+  adminGetSettings, adminPutSettings, adminTestNotification, adminTestAlert, adminListNotifications, adminRetryNotification,
   adminTestOtp, adminDismissNotifications, adminListCustomers, adminGetCustomer, adminSetCustomerDisabled,
 } from './admin.js';
 import {
@@ -153,6 +153,7 @@ const routes = [
   ['GET', '/api/admin/settings', ({ env }) => adminGetSettings(env), 'admin'],
   ['PUT', '/api/admin/settings', ({ request, env, admin }) => adminPutSettings(request, env, admin), 'admin'],
   ['POST', '/api/admin/test-notification', ({ request, env }) => adminTestNotification(request, env), 'admin'],
+  ['POST', '/api/admin/alert-test', ({ request, env }) => adminTestAlert(request, env), 'admin'], // Settings → Notifications: test one person
   ['POST', '/api/admin/test-otp', ({ request, env, admin }) => adminTestOtp(request, env, admin), 'admin'],
   ['GET', '/api/admin/notifications', ({ request, env }) => adminListNotifications(request, env), 'admin'],
   ['POST', '/api/admin/notifications/dismiss', ({ request, env, admin }) => adminDismissNotifications(request, env, admin), 'admin'],
