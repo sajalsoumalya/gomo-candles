@@ -598,7 +598,7 @@ async function teamPanel(p) {
         <div class="team-row"><span class="avatar">${esc((r.name || r.email).charAt(0).toUpperCase())}</span>
           <span class="who"><b>${esc(r.name || r.email)}</b><small>${r.name ? esc(r.email) + ' · ' : ''}asked ${esc(ago(r.at))}</small>${r.note ? `<small class="req-note">“${esc(r.note)}”</small>` : ''}</span></div>
         <label class="req-role"><span>Access</span><select data-req-role aria-label="Access for ${esc(r.email)}">${d.roles.map((x) => `<option value="${esc(x.id)}">${esc(x.id === 'custom' ? 'Custom (pick pages)' : x.label)}</option>`).join('')}</select></label>
-        <div class="hint" data-req-help>${esc(roleHelp(d, d.roles.find((x) => x.id !== 'custom')?.id || d.roles[0]?.id))}</div>
+        <div class="hint" data-req-help>${esc(roleHelp(d, (d.roles.find((x) => x.id === 'packer') || d.roles.find((x) => x.id !== 'custom') || d.roles[0])?.id))}</div>
         <div data-req-areas hidden>${areaPicker(d, ['orders'], `rq-${esc(r.email).replace(/[^a-z0-9]/gi, '')}`)}</div>
         <div class="req-acts">
           <button class="btn btn-primary btn-sm" data-approve>Approve</button>
@@ -621,8 +621,8 @@ async function teamPanel(p) {
     const email = row.dataset.req;
     const r = reqs.find((x) => x.email === email);
     const sel = row.querySelector('[data-req-role]'), areasBox = row.querySelector('[data-req-areas]');
-    // default to the first ready-made role; "Custom" opens the page picker
-    const first = d.roles.find((x) => x.id !== 'custom');
+    // default to the smallest ready-made role (Packer): one tap must never hand out refunds or customer data
+    const first = d.roles.find((x) => x.id === 'packer') || d.roles.find((x) => x.id !== 'custom');
     if (first) sel.value = first.id;
     const sync = () => { areasBox.hidden = sel.value !== 'custom'; row.querySelector('[data-req-help]').textContent = roleHelp(d, sel.value); };
     sel.addEventListener('change', sync);
@@ -632,7 +632,7 @@ async function teamPanel(p) {
       if (role === 'custom' && !areas.length) { toast('Tick at least one page they can open.', 'err'); return; }
       const btn = e.currentTarget; // currentTarget is gone after the await
       busy(btn, true);
-      try { await api('/api/admin/staff', { method: 'PUT', body: { email, name: r.name, role, areas } }); toast(`${r.name || email} approved`, 'ok'); teamPanel(p); }
+      try { const res = await api('/api/admin/staff', { method: 'PUT', body: { email, name: r.name, role, areas, active: true } }); toast(`${r.name || email} approved${res.auth ? ' · ' + res.auth : ''}`, 'ok'); teamPanel(p); }
       catch (err) { busy(btn, false); toast(err.message, 'err'); }
     });
     row.querySelector('[data-decline]').addEventListener('click', async () => {

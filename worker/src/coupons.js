@@ -6,7 +6,7 @@
 // Discount comes off the item subtotal; free shipping is then judged on the discounted subtotal.
 
 import { HttpError, json, nowIso, readJson, inr } from './util.js';
-import { db, values } from './db.js';
+import { db, safeKey, values } from './db.js';
 import { shippingFor } from './pricing.js';
 
 export const CODE_RE = /^[A-Z0-9-]{3,20}$/;
@@ -102,27 +102,53 @@ export async function evaluateCoupon(env, rawCode, priced, ctx) {
   };
 }
 
-/** Atomically count one use. Returns false if the usage limit was hit in the meantime. */
+// Per-customer counters (by account and by phone), changed with compare-and-set, so several orders placed at the
+// same instant can't all use a "1 per customer" or "first order only" code.
+const custKeys = (code, uid, phone) => [uid && `coupon_customers/${code}/u_${safeKey(uid)}`, phone && `coupon_customers/${code}/p_${safeKey(phone)}`].filter(Boolean);
+async function bumpCustomer(d, path, delta, limit) {
+  for (let i = 0; i < 6; i++) {
+    const { value, etag } = await d.getWithEtag(path);
+    const next = Math.max(0, (Number(value) || 0) + delta);
+    if (delta > 0 && limit && next > limit) return false;
+    if (await d.putIfMatch(path, next, etag)) return true;
+  }
+  return false;
+}
+
+/** Atomically count one use. Returns false if the usage or per-customer limit was hit in the meantime. */
 export async function claimCoupon(env, code, orderNo, { uid, phone, discount }) {
   const d = db(env);
+  const c0 = await d.get(`coupons/${code}`);
+  const perCustomer = c0?.first_order_only ? 1 : c0?.per_customer_limit || 0;
+  const taken = [];
+  if (perCustomer) {
+    for (const k of custKeys(code, uid, phone)) {
+      if (!(await bumpCustomer(d, k, 1, perCustomer))) { for (const t of taken) await bumpCustomer(d, t, -1); return false; }
+      taken.push(k);
+    }
+  }
   for (let i = 0; i < 5; i++) {
     const { value: c, etag } = await d.getWithEtag(`coupons/${code}`);
     if (!c) return false;
     if (c.usage_limit && (c.used_count || 0) >= c.usage_limit) return false;
     if (await d.putIfMatch(`coupons/${code}`, { ...c, used_count: (c.used_count || 0) + 1 }, etag)) {
-      await d.put(`coupon_uses/${code}/${orderNo}`, { uid, phone, at: nowIso(), discount, status: 'used' });
+      await d.put(`coupon_uses/${code}/${orderNo}`, { uid, phone, at: nowIso(), discount, status: 'used', per_customer: taken.length ? true : undefined });
       return true;
     }
   }
+  for (const t of taken) await bumpCustomer(d, t, -1);
   return false;
 }
 
 /** Give a use back (order cancelled). Safe to call twice. */
 export async function releaseCoupon(env, code, orderNo) {
   const d = db(env);
-  const use = await d.get(`coupon_uses/${code}/${orderNo}`);
+  const usePath = `coupon_uses/${code}/${orderNo}`;
+  const { value: use, etag: useTag } = await d.getWithEtag(usePath);
   if (!use || use.status !== 'used') return;
-  await d.patch(`coupon_uses/${code}/${orderNo}`, { status: 'released', released_at: nowIso() });
+  // exactly once, even if two cancels run at the same time
+  if (!(await d.putIfMatch(usePath, { ...use, status: 'released', released_at: nowIso() }, useTag))) return;
+  if (use.per_customer) for (const k of custKeys(code, use.uid, use.phone)) await bumpCustomer(d, k, -1);
   for (let i = 0; i < 5; i++) {
     const { value: c, etag } = await d.getWithEtag(`coupons/${code}`);
     if (!c) return;

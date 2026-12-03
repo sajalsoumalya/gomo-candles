@@ -251,7 +251,7 @@ export function setNewOrders(n) {
 }
 
 async function refreshCounts() {
-  if (hasArea('orders')) { try { const s = await getStats(); setNewOrders(s.by_status.placed || 0); } catch { /* ignore */ } }
+  if (hasArea('orders')) { try { const s = await getStats(); setNewOrders(s.to_confirm ?? (s.by_status.placed || 0)); } catch { /* ignore */ } }
   if (isSuper()) {
     try { const t = await api('/api/admin/staff'); const n = (t.requests || []).length; document.querySelectorAll('[data-req-count]').forEach((b) => { b.textContent = n; b.hidden = !n; }); } catch { /* ignore */ }
   }
@@ -394,3 +394,15 @@ setInterval(checkVersion, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 
 initAuth(boot).catch((e) => { root.innerHTML = `<div class="wrap-boot"><div class="alert err">Could not start sign-in: ${esc(e.message)}</div></div>`; });
+
+// ------------------------------------------------------------------ idle sign-out
+// On a shared computer, the admin signs itself out after 30 minutes without any activity (any tab).
+const IDLE_MS = 30 * 60 * 1000, IDLE_KEY = 'gomo_admin_last_active';
+const markActive = () => { try { localStorage.setItem(IDLE_KEY, String(Date.now())); } catch { /* ignore */ } };
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => addEventListener(ev, markActive, { passive: true }));
+markActive();
+setInterval(() => {
+  let last = Date.now();
+  try { last = Number(localStorage.getItem(IDLE_KEY)) || Date.now(); } catch { /* ignore */ }
+  if (Date.now() - last > IDLE_MS) { markActive(); toast('Signed out after 30 minutes without activity.'); signOut(); }
+}, 60 * 1000);

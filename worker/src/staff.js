@@ -168,7 +168,7 @@ export async function adminSaveStaff(env, body, admin, ownerEmails) {
       : !wasActive && rec.active ? await syncStaffAuth(env, email, 'enable', ownerEmails) : null;
   if (auth) await audit(env, admin, rec.active ? 'staff_enabled' : 'staff_disabled', `${email} · ${auth}`);
   const req = await d.get(`access_requests/${safeKey(email)}`);
-  if (req?.status === 'pending') await d.patch(`access_requests/${safeKey(email)}`, { status: 'approved', decided_by: admin.email, decided_at: nowIso() });
+  if (req?.status === 'pending' && String(req.email || '').toLowerCase() === email) await d.patch(`access_requests/${safeKey(email)}`, { status: 'approved', decided_by: admin.email, decided_at: nowIso() });
   await audit(env, admin, existing ? 'staff_updated' : req ? 'staff_approved' : 'staff_added', `${email} → ${role}${areas ? ` (${areas.join(',')})` : ''}`);
   return json({ staff: pub(rec, saved), auth }, existing ? 200 : 201);
 }
@@ -192,6 +192,9 @@ export async function recordAccessRequest(env, claims, note = '') {
   const d = db(env);
   const path = `access_requests/${safeKey(email)}`;
   const cur = await d.get(path);
+  if (cur && String(cur.email || '').toLowerCase() !== email) {
+    throw new HttpError(409, `Your email looks too similar to ${cur.email}, who already asked for access. Please use a different address or ask the owner.`, { code: 'lookalike_email' });
+  }
   if (cur?.status === 'declined') return cur;
   if (!cur || cur.status !== 'pending') {
     const rec = { email, name: claims.name || '', uid: claims.sub, at: nowIso(), status: 'pending', ...(note ? { note } : {}) };
@@ -203,6 +206,8 @@ export async function recordAccessRequest(env, claims, note = '') {
 
 export async function adminDeclineRequest(env, email, admin) {
   const e = String(email || '').toLowerCase();
+  const cur = await db(env).get(`access_requests/${safeKey(e)}`);
+  if (!cur || String(cur.email || '').toLowerCase() !== e) throw new HttpError(404, 'No request from this email.');
   await db(env).patch(`access_requests/${safeKey(e)}`, { status: 'declined', decided_by: admin.email, decided_at: nowIso() });
   await audit(env, admin, 'access_declined', e);
   return json({ ok: true });

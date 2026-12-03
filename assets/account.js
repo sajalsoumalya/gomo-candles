@@ -87,7 +87,10 @@ onAuthStateChanged(auth, async (user) => {
   readyResolve();
 });
 
-getRedirectResult(auth).then((r) => { if (r?.user) afterSignIn(); }).catch((e) => { if (!silent(e)) setTimeout(() => S.toast(fbMessage(e)), 600); });
+// Google sign-in by redirect (popup blocked, Instagram/Facebook in-app browser): pick up where the customer was.
+let redirectReason = null;
+try { redirectReason = sessionStorage.getItem('gomo_auth_reason'); if (redirectReason) sessionStorage.removeItem('gomo_auth_reason'); } catch { /* storage blocked */ }
+getRedirectResult(auth).then((r) => { if (r?.user) { am.reason = redirectReason || am.reason; afterSignIn(); } }).catch((e) => { if (!silent(e)) setTimeout(() => S.toast(fbMessage(e)), 600); });
 
 // ------------------------------------------------------------------ header button
 
@@ -228,6 +231,7 @@ function finishAuth() {
   S.closeAll();
   if (p) p.resolve(state.profile);
   else if (am.reason === 'account') openAccount();
+  else if (am.reason === 'checkout' && S.openCheckout) setTimeout(() => S.openCheckout(), 50); // back from a Google redirect
 }
 
 const otpOk = () => otpChannelList().length > 0;
@@ -1019,8 +1023,6 @@ window.GomoAuth = {
   get user() { return state.user; }, get profile() { return state.profile; },
   on(fn) { listeners.push(fn); },
 };
-const reason = sessionStorage.getItem('gomo_auth_reason');
-if (reason) sessionStorage.removeItem('gomo_auth_reason');
 document.dispatchEvent(new CustomEvent('gomo-auth-ready'));
 ready.then(() => {
   updateHeader();

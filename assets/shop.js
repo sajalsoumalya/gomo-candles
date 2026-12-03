@@ -458,7 +458,7 @@
       rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>' : '';
 
     var perks = '<ul class="pdp-perks">' +
-      '<li><span class="perk-ic">' + PERK_ICONS.ship + '</span>' + esc(shipNote()) + '</li>' +
+      '<li><span class="perk-ic">' + PERK_ICONS.ship + '</span>' + esc(shipNote()) + '<small class="perk-sub">' + esc(DELIVERY_NOTE) + '</small></li>' +
       (catalog.payments && catalog.payments.cod ? '<li><span class="perk-ic">' + PERK_ICONS.cod + '</span>Cash on Delivery</li>' : '') +
       '<li><span class="perk-ic">' + PERK_ICONS.hand + '</span>Handcrafted in Kolkata</li></ul>';
 
@@ -546,8 +546,8 @@
     if (!view || ROUTE.view !== 'shop') return;
     setMeta('Shop', 'Shop GoMo Candles: the Evil Eye Candle, Evil Eye Sachets, Linen Mist and money-saving combos. Handcrafted in Kolkata with natural fragrances.', '/shop');
     // Banner: the first combo, full width. Products: only ones that can be bought (hides "Gift Sets" at ₹0).
-    var banner = combos()[0] || null;
-    var items = catalog.products.filter(buyable).slice(0, 3);
+    var banner = combos()[0] || null, moreCombos = combos().slice(1), ps = packs();
+    var items = catalog.products.filter(buyable);
     view.innerHTML =
       '<section class="wrap shop-page">' +
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Shop</span></nav>' +
@@ -560,9 +560,11 @@
           '</ul></div>' +
         (banner ? '<div class="shop-banner">' + comboCard(banner, false) + '</div>' : '') +
         '<h2 class="shop-sub" id="products-list">Products <small>' + items.length + (items.length === 1 ? ' product' : ' products') + '</small></h2>' +
-        '<div class="prod-grid shop-grid shop-grid-3">' + items.map(productCard).join('') + '</div>' +
+        '<div class="prod-grid shop-grid' + (items.length === 3 ? ' shop-grid-3' : '') + '">' + items.map(productCard).join('') + '</div>' +
+        (ps.length ? '<h2 class="shop-sub" id="packs-list">Value packs <small>buy more, pay less</small></h2><div class="packs shop-packs">' + ps.map(packRow).join('') + '</div>' : '') +
+        (moreCombos.length ? '<h2 class="shop-sub">More combos</h2>' + moreCombos.map(function (o) { return '<div class="shop-banner">' + comboCard(o, false) + '</div>'; }).join('') : '') +
         bulkBanner() +
-        '<p class="shop-note">' + esc(shipNote()) + (catalog.payments && catalog.payments.cod ? ' · Cash on Delivery available' : '') + ' · All prices include GST</p>' +
+        '<p class="shop-note">' + esc(shipNote()) + (catalog.payments && catalog.payments.cod ? ' · Cash on Delivery available' : '') + ' · All prices include GST<br>' + esc(DELIVERY_NOTE) + '</p>' +
       '</section>';
   }
 
@@ -628,7 +630,7 @@
       rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
 
     var perks = '<ul class="pdp-perks">' +
-      '<li><span class="perk-ic">' + PERK_ICONS.ship + '</span>' + esc(shipNote()) + '</li>' +
+      '<li><span class="perk-ic">' + PERK_ICONS.ship + '</span>' + esc(shipNote()) + '<small class="perk-sub">' + esc(DELIVERY_NOTE) + '</small></li>' +
       (catalog.payments && catalog.payments.cod ? '<li><span class="perk-ic">' + PERK_ICONS.cod + '</span>Cash on Delivery</li>' : '') +
       '<li><span class="perk-ic">' + PERK_ICONS.hand + '</span>Handcrafted in Kolkata</li></ul>';
 
@@ -714,6 +716,7 @@
     }).join('');
   }
 
+  var DELIVERY_NOTE = 'Ships in 1\u20132 working days \u00b7 delivered in 3\u20137 working days';
   function shipNote() {
     var s = catalog.shipping || {}, pre = prepaidRule();
     if (!s.fee) return 'Free shipping';
@@ -734,9 +737,15 @@
 
     col.innerHTML = cs.map(function (o, i) { return comboCard(o, i === 0); }).join('');
 
-    packList.innerHTML = ps.map(function (o, i) {
+    packList.innerHTML = ps.map(packRow).join('') + singlesRows(3 - ps.length) +
+      '<a href="/shop" class="btn btn-line packs-more">See all products ' + ARROW + '</a>';
+
+    var note = $('.offer-note');
+    if (note) note.textContent = 'Savings shown against MRP' + (catalog.payments && catalog.payments.cod ? ' \u00b7 Cash on Delivery available' : '');
+  }
+
+  function packRow(o, i) {
       var it = o.items[0] || {};
-      var p = prodById[it.product_id];
       var href = esc(offerUrl(o));
       return '<article class="pack r' + (i % 3 ? ' d' + (i % 3) : '') + '">' +
         (href ? '<a class="pack-thumb" href="' + href + '" aria-label="' + esc(it.name || o.name) + '">' : '<div class="pack-thumb">') + offerArt(o) + (href ? '</a>' : '</div>') +
@@ -747,11 +756,6 @@
           ? '<button type="button" class="buy" disabled>Unavailable</button>'
           : '<button type="button" class="buy add" data-add="offer:' + esc(o.id) + '">Add ' + ARROW + '</button>') +
       '</article>';
-    }).join('') + singlesRows(3 - ps.length) +
-      '<a href="/shop" class="btn btn-line packs-more">See all products ' + ARROW + '</a>';
-
-    var note = $('.offer-note');
-    if (note) note.textContent = 'Savings shown against MRP · Cash on Delivery available';
   }
 
   function renderOfferBar() {
@@ -969,16 +973,16 @@
       if (!p) return null;
       var sp = splitPacks(p.id, it.qty), total = 0, compare = 0, deal = '', nudge = null;
       sp.used.forEach(function (u) { total += u.k * u.o.price; compare += u.k * (u.o.compare_at || u.o.price); });
-      total += sp.left * p.price; compare += sp.left * p.price;
+      total += sp.left * p.price; compare += sp.left * (p.mrp > p.price ? p.mrp : p.price); // MRP saving counts for singles too
       var packSave = it.qty * p.price - total;
-      if (sp.used.length) deal = sp.used.map(function (u) { return (u.k > 1 ? u.k + ' \u00d7 ' : '') + 'Pack of ' + u.n; }).join(' + ') + ' applied';
+      if (sp.used.length) deal = sp.used.map(function (u) { return (u.k > 1 ? u.k + ' \u00d7 ' : '') + 'Pack of ' + u.n; }).join(' + ') + ' price applied';
       // nudge: the smallest pack the leftover units could grow into
       var all = packsFor(p.id).slice().reverse();
       if (sp.left) {
         var nx = all.filter(function (o) { return o.items[0].qty > sp.left; })[0];
         if (nx && it.qty + nx.items[0].qty - sp.left <= MAX_UNITS) {
           var n = nx.items[0].qty, add = n - sp.left;
-          nudge = { add: add, text: 'Add ' + add + ' more \u2192 ' + n + ' for ' + inr(nx.price) + ' (save ' + inr(n * p.price - nx.price) + ')' };
+          nudge = { add: add, text: 'Add ' + add + ' more \u2192 ' + n + ' for ' + inr(nx.price) + ' (' + inr(n * p.price - nx.price) + ' less than singles)' };
         }
       }
       return { key: 'product:' + p.id, name: p.name, sub: p.category, unit: p.price, total: total, compareTotal: Math.max(compare, total), packSave: packSave, deal: deal, nudge: nudge,
@@ -1005,15 +1009,15 @@
   function summaryRows(t, pending) {
     if (pending) {
       return '<div class="sum-row"><span>Subtotal</span><span>' + inr(t.subtotal) + '</span></div>' +
-        (t.savings ? '<div class="sum-row save"><span>You save</span><span>− ' + inr(t.savings) + '</span></div>' : '') +
         (t.discount ? '<div class="sum-row save"><span>Coupon ' + esc(t.coupon) + '</span><span>− ' + inr(t.discount) + '</span></div>' : '') +
-        '<div class="sum-row total"><span>Total</span><span>' + inr(t.subtotal - (t.discount || 0)) + '</span></div>';
+        '<div class="sum-row total"><span>Total</span><span>' + inr(t.subtotal - (t.discount || 0)) + '</span></div>' +
+        (t.savings ? '<p class="save-note">You save ' + inr(t.savings) + ' on MRP</p>' : '');
     }
     return '<div class="sum-row"><span>Subtotal</span><span>' + inr(t.subtotal) + '</span></div>' +
-      (t.savings ? '<div class="sum-row save"><span>You save</span><span>− ' + inr(t.savings) + '</span></div>' : '') +
       (t.discount ? '<div class="sum-row save"><span>Coupon ' + esc(t.coupon) + '</span><span>− ' + inr(t.discount) + '</span></div>' : '') +
       '<div class="sum-row"><span>Shipping</span><span>' + (t.shipping ? inr(t.shipping) : 'Free') + '</span></div>' +
-      '<div class="sum-row total"><span>Total</span><span>' + inr(t.total) + '</span></div>';
+      '<div class="sum-row total"><span>Total</span><span>' + inr(t.total) + '</span></div>' +
+        (t.savings ? '<p class="save-note">You save ' + inr(t.savings) + ' on MRP</p>' : '');
   }
 
   function renderCart() {
@@ -1039,14 +1043,14 @@
         '</div>' +
         '<div class="line-price">' + inr(l.total) + (l.compareTotal > l.total ? '<s>' + inr(l.compareTotal) + '</s>' : '') + '</div>' +
         (l.ok && (l.deal || l.nudge) ? '<div class="line-deal">' +
-          (l.deal ? '<span class="on">\u2713 ' + esc(l.deal) + (l.packSave > 0 ? ' \u00b7 saved ' + inr(l.packSave) : '') + '</span>' : '') +
+          (l.deal ? '<span class="on">\u2713 ' + esc(l.deal) + (l.packSave > 0 ? ' \u00b7 ' + inr(l.packSave) + ' less than singles' : '') + '</span>' : '') +
           (l.nudge ? '<button type="button" data-addunits="' + l.nudge.add + '">' + esc(l.nudge.text) + '</button>' : '') + '</div>' : '') +
       '</div>';
     }).join('');
     var anyBad = t.lines.some(function (l) { return !l.ok; });
     foot.innerHTML = summaryRows(t, true) +
       '<button type="button" class="btn btn-rust btn-block" id="toCheckout"' + (anyBad || !t.subtotal ? ' disabled' : '') + '>Checkout · ' + inr(t.subtotal) + ' ' + ARROW + '</button>' +
-      (anyBad ? '<p class="muted-note">Remove unavailable items to continue.</p>' : '');
+      '<p class="muted-note">' + (anyBad ? 'Remove unavailable items to continue.' : esc(DELIVERY_NOTE)) + '</p>';
   }
 
   // ------------------------------------------------------------------ overlay / panels
@@ -1209,7 +1213,7 @@
     var t = totals(ck.values && ck.values.payment_method);
     var c = ck.coupon;
     if (c && c.subtotal === t.subtotal && (c.method || 'cod') === ((ck.values && ck.values.payment_method) || 'cod')) { t.discount = c.discount; t.coupon = c.code; t.shipping = c.shipping; t.total = c.total; }
-    else if (c) ck.coupon = null; // cart changed: ask again
+    else if (c) { ck.couponTyped = c.code; ck.couponError = 'Your cart changed. Press Apply to use ' + c.code + ' again.'; ck.coupon = null; } // cart changed: ask again
     return t;
   }
   function couponBox() {
@@ -1308,15 +1312,16 @@
     var p = profile();
     if (r.kind === 'pending') {
       return '<div class="done-wrap"><div class="done-ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></div>' +
-        '<h3>Payment not completed</h3><p>Your order <b>' + esc(o.order_no) + '</b> is saved but not paid yet. ' + (r.message ? esc(r.message) : '') + '</p>' +
+        '<h3>Payment not completed</h3><p>Your order <b>' + esc(o.order_no) + '</b> is saved and held for 30 minutes, but not paid yet. ' + (r.message ? esc(r.message) : '') + '</p>' +
         '<div class="done-actions"><button type="button" class="btn btn-rust" data-ck="retry"' + (ck.busy ? ' disabled' : '') + '>Try payment again</button>' +
         (catalog.payments.cod ? '<button type="button" class="btn btn-line" data-ck="cod"' + (ck.busy ? ' disabled' : '') + '>Pay with Cash on Delivery</button>' : '') + '</div>' +
         '<p class="muted-note">Money already taken from your account? <button type="button" class="link-btn" data-ck="paycheck"' + (ck.busy ? ' disabled' : '') + '>' + (ck.busy === 'paycheck' ? 'Checking with the bank…' : 'Check payment') + '</button> — we\'ll confirm it with Razorpay, so you are never charged twice.</p></div>';
     }
-    var channels = [p && p.whatsapp_status !== 'unavailable' ? 'WhatsApp' : null, p && p.email && p.email_verified ? 'email' : null].filter(Boolean);
+    var channels = [p && p.phone_verified && p.whatsapp_status === 'available' ? 'WhatsApp' : null, p && p.email && p.email_verified ? 'email' : null].filter(Boolean);
     return '<div class="done-wrap"><div class="done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
-      '<h3>Thank you, ' + esc(String(ck.values.name).split(' ')[0]) + '!</h3>' +
+      '<h3>Thank you' + (String(ck.values.name || (p && p.name) || '').trim() ? ', ' + esc(String(ck.values.name || p.name).trim().split(' ')[0]) : '') + '!</h3>' +
       '<p>Your order is placed' + (o.payment_status === 'paid' ? ' and paid' : '') + '.' + (channels.length ? ' We\'ll send updates on ' + channels.join(' and ') + '.' : '') + '</p>' +
+      '<p class="muted-note">' + esc(DELIVERY_NOTE) + (o.payment_method === 'cod' ? '. Please keep ' + inr(o.total) + ' ready for the courier.' : '.') + '</p>' +
       '<div class="order-no">' + esc(o.order_no) + '</div>' +
       '<div class="review-box" style="text-align:left;max-width:420px;margin:18px auto 0">' +
         o.items.map(function (i) { return '<div class="sum-row"><span>' + i.qty + ' × ' + esc(i.name) + '</span><span>' + inr(i.line_total) + '</span></div>'; }).join('') +
@@ -1547,6 +1552,8 @@
       result = '<div class="track-result">' +
         '<div class="track-head"><div><b>' + esc(d.order_no) + '</b><small>Placed ' + esc(fmtDate(d.created_at)) + ' · ' + inr(d.total) + ' · ' + esc(d.payment_label) + '</small></div>' +
         '<span class="status-pill ' + esc(d.status) + '">' + esc(d.status_label) + '</span></div>' +
+        (d.status === 'placed' && d.payment_method === 'razorpay' && d.payment_status === 'pending'
+          ? '<div class="alert warn" style="margin:12px 0">This order is waiting for payment and is held for 30 minutes. <button type="button" class="btn btn-rust btn-sm" data-trackpay="' + esc(d.order_no) + '">Pay now</button></div>' : '') +
         (d.status !== 'cancelled' ? '<div class="progress-steps">' + STATUS_FLOW.map(function (s, i) { return '<div class="' + (i <= idx ? 'done' : '') + '">' + STATUS_LABELS[s] + '</div>'; }).join('') + '</div>' : '') +
         (d.courier || d.tracking_no || d.tracking_url ? '<div class="courier-box">' + (d.courier ? '<b>' + esc(d.courier) + '</b>' : 'Shipment') + (d.tracking_no ? ' · Tracking no. ' + esc(d.tracking_no) : '') +
           (d.tracking_url && /^https?:\/\//i.test(d.tracking_url) ? '<br><a href="' + esc(d.tracking_url) + '" target="_blank" rel="noopener">Track with courier →</a>' : '') + '</div>' : '') +
@@ -1631,8 +1638,11 @@
       var gnav = t.closest('[data-gnav]');
       if (gnav) { e.preventDefault(); showPhoto(gnav.getAttribute('data-gnav') === 'next' ? gi + 1 : gnav.getAttribute('data-gnav') === 'prev' ? gi - 1 : Number(gnav.getAttribute('data-gnav'))); return; }
       if (t.closest('#toCheckout')) { e.preventDefault(); openCheckout(); return; }
+      var trackPay = t.closest('[data-trackpay]');
+      if (trackPay) { e.preventDefault(); var tpNo = trackPay.getAttribute('data-trackpay'); resumePayment(tpNo, normPhone(tk.phone), tk.data); return; }
       var trackBtn = t.closest('[data-track]');
       if (trackBtn) { e.preventDefault(); openTrack(trackBtn.getAttribute('data-track')); return; }
+      if (t.classList && t.classList.contains('modal') && t.classList.contains('open') && !(ck.busy && t.id === 'checkoutModal')) { closeAll(); return; }
       if (t.closest('[data-close]')) {
         if (t.closest('a[href]')) closeAll();
         else { e.preventDefault(); closeAll(); }
@@ -1699,7 +1709,7 @@
 
     document.addEventListener('change', function (e) {
       var r = e.target.closest('#checkoutModal input[name="payment_method"]');
-      if (r) { ck.values.payment_method = r.value; renderCheckout(); }
+      if (r) { var hadCoupon = ck.coupon && ck.coupon.code; ck.values.payment_method = r.value; if (hadCoupon) { ck.couponTyped = hadCoupon; ck.coupon = null; applyCoupon(); } else renderCheckout(); }
       var ac = e.target.closest('#checkoutModal input[name="addr_choice"]');
       if (ac) { ck.addr = ac.value; ck.fieldErrors = {}; renderCheckout(); }
       if (e.target.id === 'ckSave') ck.saveAddr = e.target.checked;
@@ -1792,7 +1802,7 @@
   // ------------------------------------------------------------------ product photo gallery
   var gp = null, gi = 0, touchX = null;
   function openGallery(pid, i) {
-    if (String(pid).indexOf('offer:') === 0) { var go = offerById[pid.slice(6)]; gp = go ? { id: pid, name: go.name, images: offerPhotos(go) } : null; }
+    if (String(pid).indexOf('offer:') === 0) { var go = offerById[pid.slice(6)]; gp = go ? { id: pid, name: go.name, images: offerPhotos(go), offer: go } : null; }
     else gp = prodById[pid];
     if (!hasPhoto(gp)) return;
     renderGallery();
@@ -1806,8 +1816,11 @@
       '<div class="gallery-stage">' + imgs.map(function (img, n) { return '<figure class="g-slide" data-n="' + n + '"' + (n ? ' hidden' : '') + '>' + photoImg(img, { big: true, alt: gp.name, eager: n === 0 }) + (img.alt ? '<figcaption>' + esc(img.alt) + '</figcaption>' : '') + '</figure>'; }).join('') +
         (imgs.length > 1 ? '<button type="button" class="g-nav prev" data-gnav="prev" aria-label="Previous photo">‹</button><button type="button" class="g-nav next" data-gnav="next" aria-label="Next photo">›</button>' : '') + '</div>' +
       (imgs.length > 1 ? '<div class="g-thumbs">' + imgs.map(function (img, n) { return '<button type="button" data-gnav="' + n + '" aria-label="Photo ' + (n + 1) + '">' + photoImg(img, { cls: 'photo', sizes: '72px' }) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="g-foot"><span class="price">' + (buyable(gp) ? inr(gp.price) : 'Ask us') + '</span>' +
-        (buyable(gp) && gp.in_stock ? '<button type="button" class="btn btn-rust" data-add="product:' + esc(gp.id) + '">Add to cart ' + ARROW + '</button>' : '') + '</div>';
+      (gp.offer
+        ? '<div class="g-foot"><span class="price">' + inr(gp.offer.price) + '</span>' +
+            (gp.offer.in_stock !== false ? '<button type="button" class="btn btn-rust" data-add="offer:' + esc(gp.offer.id) + '">Add to cart ' + ARROW + '</button>' : '') + '</div>'
+        : '<div class="g-foot"><span class="price">' + (buyable(gp) ? inr(gp.price) : 'Ask us') + '</span>' +
+            (buyable(gp) && gp.in_stock ? '<button type="button" class="btn btn-rust" data-add="product:' + esc(gp.id) + '">Add to cart ' + ARROW + '</button>' : '') + '</div>');
     var stage = $('#galleryModal .gallery-stage');
     stage.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
     stage.addEventListener('touchend', function (e) {
@@ -1829,7 +1842,7 @@
   window.GomoShop = {
     catalogReady: function () { return Promise.race([catalogReadyP, new Promise(function (r) { setTimeout(r, 4000); })]); },
     hideLoader: function () { hideLoader(true); },
-    api: api, open: open, closeAll: closeAll, toast: toast, payOrder: resumePayment, esc: esc, inr: inr, fmtDate: fmtDate, openTrack: openTrack,
+    api: api, open: open, closeAll: closeAll, toast: toast, payOrder: resumePayment, openCheckout: openCheckout, esc: esc, inr: inr, fmtDate: fmtDate, openTrack: openTrack,
     STATES: STATES, catalog: function () { return catalog; }, pinAutofill: pinAutofill, validateAddress: validateAddressValues,
     waOrderLink: function () { return waLink(waOrderText(totals())); }
   };

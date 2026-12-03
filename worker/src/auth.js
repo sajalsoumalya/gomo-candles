@@ -95,7 +95,8 @@ export async function requireAdmin(request, env, opts = {}) {
   if (!owner && !staff) {
     // Verified but not on the team. Nothing is recorded here: they press "Request access" on the sign-in screen
     // (POST /api/admin/request-access), then the super admin approves it under Settings → Team.
-    const req = await db(env).get(`access_requests/${safeKey(email)}`).catch(() => null);
+    let req = await db(env).get(`access_requests/${safeKey(email)}`).catch(() => null);
+    if (req && String(req.email || '').toLowerCase() !== email) req = null; // a lookalike email's request (a.b@ vs a_b@) is not theirs
     if (req?.status === 'declined') throw new HttpError(403, 'Your request for access was declined.', { code: 'access_declined', email });
     if (req?.status === 'pending') throw new HttpError(403, 'Your request is waiting for the super admin to approve it.', { code: 'access_pending', email, requested_at: req.at || null });
     throw new HttpError(403, 'You are not on the team yet. Ask for access and the owner will approve it.', { code: 'not_admin', email, name: claims.name || '' });

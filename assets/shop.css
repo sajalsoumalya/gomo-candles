@@ -541,3 +541,8 @@ img.is-cutout{background:transparent!important;object-fit:contain!important;bord
   .line-deal button{padding:8px 0;margin:-8px 0}
   .pdp-thumbs button{min-width:44px;min-height:44px}
 }
+
+/* shop page packs, delivery note, savings note */
+.shop-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:28px}
+.perk-sub{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.save-note{margin:2px 0 8px;text-align:right;font-size:.76rem;font-weight:600;color:var(--sage,#4f7a69)}

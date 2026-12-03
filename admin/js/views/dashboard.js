@@ -7,7 +7,7 @@ export async function render(el, ctx) {
   if (!ctx.isCurrent()) return;
   const total = Object.values(s.by_status).reduce((a, b) => a + b, 0);
   const max = Math.max(1, ...Object.values(s.by_status));
-  const placed = s.by_status.placed || 0;
+  const placed = s.to_confirm ?? (s.by_status.placed || 0);
 
   const hour = Number(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -27,7 +27,7 @@ export async function render(el, ctx) {
     ${s.attention ? `<a class="alert warn with-ic" href="#/orders?payment=attention">${icon('alert')}<span><b>${s.attention} payment${s.attention > 1 ? 's' : ''} need a check</b> (amount differs, paid twice, or paid after switching to COD). <b>Review</b></span></a>` : ''}
     ${s.low_stock?.length ? `<a class="alert warn with-ic" href="#/products">${icon('products')}<span><b>Low stock:</b> ${s.low_stock.map((p) => `${esc(p.name)} — ${p.stock === 0 ? '<b>sold out</b>' : `${p.stock} left`}`).join(' · ')}. <b>Update stock</b></span></a>` : ''}
     <div class="grid g-4 kpis">
-      <a class="kpi accent" href="#/orders?status=placed"><i class="kpi-ic">${icon('clock')}</i><small>Awaiting confirmation</small><b>${placed}</b><span>${placed ? 'Confirm and notify customers' : 'All caught up'}</span></a>
+      <a class="kpi accent" href="#/orders?status=placed"><i class="kpi-ic">${icon('clock')}</i><small>Awaiting confirmation</small><b>${placed}</b><span>${placed ? 'Confirm and notify customers' : 'All caught up'}${s.awaiting_payment ? ` · ${s.awaiting_payment} waiting for online payment` : ''}</span></a>
       <a class="kpi kpi-today" href="#/orders"><i class="kpi-ic">${icon('orders')}</i><small>Today</small><b>${s.today.n}</b><span>${inr(s.today.amount)} in orders</span></a>
       <a class="kpi kpi-cod" href="#/orders?payment=cod_due"><i class="kpi-ic">${icon('cash')}</i><small>COD to collect</small><b>${inr(s.cod_due.amount)}</b><span>${s.cod_due.n} order${s.cod_due.n === 1 ? '' : 's'}</span></a>
       <div class="kpi kpi-rev"><i class="kpi-ic">${icon('trend')}</i><small>Revenue · 7 days</small><b>${inr(s.revenue_7d)}</b><span>${inr(s.revenue_30d)} in 30 days</span></div>

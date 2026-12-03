@@ -681,6 +681,9 @@ export async function adminStats(env) {
     today: { n: today.length, amount: sum(today) },
     cod_due: { n: cod.length, amount: sum(cod) },
     refund_due: { n: refunds.length, amount: sum(refunds) },
+    // new orders that can actually be confirmed: COD, or paid online (not online checkouts still waiting for payment)
+    to_confirm: orders.filter((o) => o.status === 'placed' && (o.payment_method === 'cod' || o.payment_status === 'paid')).length,
+    awaiting_payment: orders.filter((o) => o.status === 'placed' && o.payment_method === 'razorpay' && o.payment_status !== 'paid').length,
     attention: orders.filter((o) => o.payment_attention && o.payment_status !== 'refunded').length,
     recent: orders.slice(0, 8).map(({ order_no, created_at, customer_name, total, status, payment_method, payment_status, refund }) =>
       ({ order_no, created_at, customer_name, total, status, payment_method, payment_status, refund: refund ? { status: refund.status } : null })),

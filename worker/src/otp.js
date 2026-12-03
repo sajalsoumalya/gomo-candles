@@ -102,9 +102,13 @@ export async function startOtp(env, opts, fetchImpl = fetch) {
   }
 
   const t = safeKey(target);
+  // Per number/email limits are counted per device (IP), so someone requesting codes for a customer's number from
+  // their own phone uses up only their own share and can't lock the real customer out. A higher overall cap per
+  // number still stops a code flood from many devices.
+  const ti = safeKey(`${t}|${ip}`);
   const limits = isEmail
-    ? [[`otp:e:${t}:h`, 5, 3600], [`otp:ip:${ip}:h`, 40, 3600]]
-    : [[`otp:p:${t}:h`, 5, 3600], [`otp:p:${t}:d`, 10, 86400], [`otp:ip:${ip}:h`, 40, 3600], [`otp:ip:${ip}:d`, 150, 86400]];
+    ? [[`otp:ei:${ti}:h`, 5, 3600], [`otp:e:${t}:h`, 20, 3600], [`otp:ip:${ip}:h`, 40, 3600]]
+    : [[`otp:pi:${ti}:h`, 5, 3600], [`otp:pi:${ti}:d`, 10, 86400], [`otp:p:${t}:d`, 30, 86400], [`otp:ip:${ip}:h`, 40, 3600], [`otp:ip:${ip}:d`, 150, 86400]];
   for (const [key, limit, win] of limits) {
     if (!(await rateLimit(env, key, limit, win))) throw new HttpError(429, 'Too many codes requested. Please try again later.', { code: 'rate_limited' });
   }
