@@ -83,6 +83,37 @@
   }
   // until the admin's prices are known (no saved catalog yet), price areas are hidden by the html.catalog-pending class
   var catalogReadyResolve, catalogReadyP = new Promise(function (r) { catalogReadyResolve = r; });
+  // ------------------------------------------------------------------ cookie notice
+  // GoMo only uses what the shop needs to work (cart, sign-in, saved details). "Sweet!" = also allow optional
+  // cookies (analytics, if ever added); "on a diet" = essentials only. The choice is kept for a year.
+  var CONSENT_KEY = 'gomo_cookie_consent_v1';
+  window.GomoConsent = { get: function () { var c = store(CONSENT_KEY); return c && c.choice; }, optionalAllowed: function () { var c = store(CONSENT_KEY); return !!(c && c.choice === 'all'); } };
+  function initCookieBanner() {
+    var c = store(CONSENT_KEY);
+    if (c && c.choice && Date.now() - (c.at || 0) < 365 * 86400e3) return;
+    var el = document.createElement('div');
+    el.className = 'cookie-bar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-label', 'Cookie notice');
+    el.innerHTML =
+      '<svg class="cookie-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="30" r="20" fill="#e7c38f" stroke="#9c5530" stroke-width="2.5"/>' +
+        '<circle cx="25" cy="24" r="3" fill="#7f4224"/><circle cx="38" cy="22" r="2.4" fill="#7f4224"/><circle cx="40" cy="35" r="3" fill="#7f4224"/><circle cx="27" cy="38" r="2.2" fill="#7f4224"/>' +
+        '<path d="M26 31c2 3 10 3 12 0" stroke="#7f4224" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14" cy="52" r="2" fill="#e7c38f"/><circle cx="50" cy="54" r="1.6" fill="#e7c38f"/></svg>' +
+      '<div class="cookie-txt"><b>We use cookies</b><span>to keep your cart and sign-in working and give you a better experience. By using our website you agree to our <a href="/privacy-policy">policies</a>.</span></div>' +
+      '<div class="cookie-btns"><button type="button" class="btn cookie-yes" data-cookie="all">Sweet!</button>' +
+      '<button type="button" class="btn cookie-no" data-cookie="essential">Sorry, I’m on a diet</button></div>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cookie]');
+      if (!b) return;
+      var choice = b.getAttribute('data-cookie');
+      store(CONSENT_KEY, { choice: choice, at: Date.now() });
+      el.classList.remove('show');
+      setTimeout(function () { el.remove(); }, 400);
+      if (choice === 'essential') toast('Got it — only the cookies the shop needs to work.');
+      document.dispatchEvent(new CustomEvent('gomo-consent', { detail: choice }));
+    });
+  }
+
   function catalogSettled() { document.documentElement.classList.remove('catalog-pending'); hideLoader(); if (catalogReadyResolve) catalogReadyResolve();
     if (!catalogSettled.done) { catalogSettled.done = true; setTimeout(function () { try { checkPendingPayment(); } catch (e) { /* ignore */ } }, 800); } }
   // Branded page loader (#pageLoader in index.html): hidden once the first view is drawn. The account page waits for sign-in.
@@ -1596,6 +1627,7 @@
       '<div class="modal gallery-modal" id="galleryModal" role="dialog" aria-modal="true" aria-label="Product photos"><div class="modal-card"></div></div>' +
       '<div class="modal offer-modal" id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerPopTitle"></div>' +
       '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
+    initCookieBanner();
     var wrap = document.createElement('div');
     wrap.innerHTML = html;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
