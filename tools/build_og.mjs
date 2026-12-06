@@ -117,6 +117,26 @@ for (const it of items) {
   h = h.replace(/(\s*<meta property="og:image" content="[^"]*" \/>\n(?:\s*<meta property="og:image:[a-z_]+" content="[^"]*" \/>\n)*)+/,
     `\n  <meta property="og:image" content="${esc(it.card)}" />\n  <meta property="og:image:secure_url" content="${esc(it.card)}" />\n  <meta property="og:image:type" content="image/jpeg" />\n  <meta property="og:image:width" content="1200" />\n  <meta property="og:image:height" content="630" />\n  <meta property="og:image:alt" content="${esc(it.name)}" />\n`);
   h = h.replace(/(<meta name="twitter:image:alt" content=")([^"]*)(")/, (m, a, _o, c) => `${a}${esc(it.name)}${c}`);
+  // Structured data for Google (price + stock in search results) and a breadcrumb.
+  if (it.price) {
+    const imgs = [it.card, ...it.images.filter((u) => /^https:/.test(u))].slice(0, 4);
+    const ld = [{
+      '@context': 'https://schema.org', '@type': 'Product', name: it.name, description: desc, image: imgs, sku: it.slug, url,
+      brand: { '@type': 'Brand', name: 'GoMo Candles' }, category: it.label,
+      offers: { '@type': 'Offer', url, priceCurrency: 'INR', price: String(it.price), itemCondition: 'https://schema.org/NewCondition',
+        availability: it.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        seller: { '@type': 'Organization', name: 'Earthen Beauty' },
+        shippingDetails: { '@type': 'OfferShippingDetails', shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+          deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' }, transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 7, unitCode: 'DAY' } } } },
+    }, {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+        { '@type': 'ListItem', position: 2, name: 'Shop', item: SITE + '/shop' },
+        { '@type': 'ListItem', position: 3, name: it.name, item: url },
+      ],
+    }];
+    h = h.replace('</head>', ld.map((x) => `  <script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n') + '\n</head>');
+  }
   if (it.price) h = h.replace('<meta name="twitter:card"', `<meta property="product:price:amount" content="${it.price}" />\n  <meta property="product:price:currency" content="INR" />\n  <meta property="product:availability" content="${it.inStock ? 'in stock' : 'out of stock'}" />\n  <meta name="twitter:card"`);
   // Relative asset links must keep working from /product/<slug>/.
   if (!/<base /.test(h)) h = h.replace('<head>', '<head>\n  <base href="/" />');
@@ -125,3 +145,28 @@ for (const it of items) {
   writeFileSync(out, h);
 }
 console.log(`share pages: ${items.length} (${items.map((i) => i.path).join(', ')})`);
+
+// ---------------------------------------------------------------- /shop and policy pages: their own title, description and canonical
+// (otherwise they'd carry the home page's head and tell Google they are the home page)
+const PAGES = [
+  ['/shop', 'Shop Evil Eye Candles, Sachets & Linen Mist · GoMo Candles', 'Shop GoMo Candles: the Evil Eye Candle, Evil Eye Sachets, Dutch Lavender Linen Mist and money-saving packs and combos. Handcrafted in Kolkata, free delivery when you pay online.'],
+  ['/shipping-policy', 'Shipping Policy · GoMo Candles', 'Where GoMo Candles delivers, delivery charges for online payment and Cash on Delivery, dispatch and delivery times, and tracking your order.'],
+  ['/returns-policy', 'Returns & Refunds · GoMo Candles', 'How to report a damaged or wrong item, cancel an order before it ships, and how refunds for online payments work at GoMo Candles.'],
+  ['/privacy-policy', 'Privacy Policy · GoMo Candles', 'What personal information GoMo Candles collects, how it is used and shared, cookies, how long it is kept, and your rights.'],
+  ['/terms', 'Terms of Service · GoMo Candles', 'The terms for buying from GoMo Candles by Earthen Beauty, Kolkata: orders, prices, payment, delivery and liability.'],
+];
+for (const [path, title, desc] of PAGES) {
+  const url = SITE + path;
+  let h = base;
+  h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+  h = setMeta(h, /(<meta name="description" content=")([^"]*)(")/, desc);
+  h = setMeta(h, /(<link rel="canonical" href=")([^"]*)(")/, url);
+  h = setMeta(h, /(<meta property="og:title" content=")([^"]*)(")/, title);
+  h = setMeta(h, /(<meta property="og:description" content=")([^"]*)(")/, desc);
+  h = setMeta(h, /(<meta property="og:url" content=")([^"]*)(")/, url);
+  h = setMeta(h, /(<meta name="twitter:title" content=")([^"]*)(")/, title);
+  h = setMeta(h, /(<meta name="twitter:description" content=")([^"]*)(")/, desc);
+  if (!/<base /.test(h)) h = h.replace('<head>', '<head>\n  <base href="/" />');
+  writeFileSync(join(ROOT, path.slice(1) + '.html'), h);
+}
+console.log(`static pages: ${PAGES.map((p) => p[0]).join(', ')}`);

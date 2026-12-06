@@ -7,7 +7,7 @@ const slug = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace
 const cat = await (await fetch(`${API}/api/catalog`)).json();
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const urls = [
-  ['/', '1.0', 'weekly'], ['/shop', '0.9', 'weekly'],
+  ['/', '1.0', 'weekly'], ['/shop', '0.9', 'weekly'], ['/story/', '0.6', 'monthly'],
   ...cat.products.map((p) => [`/product/${slug(p.name) || p.id}`, '0.8', 'weekly']),
   ...cat.offers.map((o) => [`/combo/${slug(o.name) || o.id}`, '0.8', 'weekly']),
   ['/shipping-policy', '0.3', 'yearly'], ['/returns-policy', '0.3', 'yearly'], ['/privacy-policy', '0.3', 'yearly'], ['/terms', '0.3', 'yearly'],

@@ -347,6 +347,7 @@
   function notFound(view, what) {
     if (!live && !catalogFailed) { view.innerHTML = '<section class="wrap pdp-missing"><p class="lead">Loading\u2026</p></section>'; return; }
     document.title = 'Not found \u2014 ' + catalog.store.name;
+    if (!$('meta[name="robots"]')) { var nr = document.createElement('meta'); nr.name = 'robots'; nr.content = 'noindex'; document.head.appendChild(nr); }
     view.innerHTML = '<section class="wrap pdp-missing"><div class="eyebrow">404</div><h1 class="h-sec">We couldn\u2019t find <em>' + what + '</em></h1>' +
       '<p class="lead">It may have been renamed or is no longer available.</p><a class="btn btn-rust" href="/shop">See all products ' + ARROW + '</a></section>';
   }
@@ -575,7 +576,7 @@
   function renderShopPage() {
     var view = $('#shopView');
     if (!view || ROUTE.view !== 'shop') return;
-    setMeta('Shop', 'Shop GoMo Candles: the Evil Eye Candle, Evil Eye Sachets, Linen Mist and money-saving combos. Handcrafted in Kolkata with natural fragrances.', '/shop');
+    setMeta('Shop Evil Eye Candles, Sachets & Linen Mist', 'Shop GoMo Candles: the Evil Eye Candle, Evil Eye Sachets, Linen Mist and money-saving combos. Handcrafted in Kolkata with natural fragrances.', '/shop');
     // Banner: the first combo, full width. Products: only ones that can be bought (hides "Gift Sets" at ₹0).
     var banner = combos()[0] || null, moreCombos = combos().slice(1), ps = packs();
     var items = catalog.products.filter(buyable);

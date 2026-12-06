@@ -22,7 +22,39 @@
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "/",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/shop",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/account",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/product/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/combo/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/shipping-policy",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/returns-policy",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/privacy-policy",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/terms",
         "destination": "/index.html"
       }
     ],
