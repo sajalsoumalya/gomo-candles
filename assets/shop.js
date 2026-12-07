@@ -218,7 +218,7 @@
     gift: [stock('gift-open', 'Gift box opening with the candle, Evil Eye charm and linen mist', 1600, 1378, false, 'gift-sq'),
       stock('gift-closed', 'GoMo gift box tied with a navy ribbon', 1600, 1378, false, 'gift-sq')]
   };
-  var COMBO_IMG = { web: IMG + 'combo-trio-1200.webp', thumb: IMG + 'combo-trio-480.webp', sq_small: IMG + 'combo-trio-sq-160.webp', w: 1200, h: 1108 };
+  var COMBO_IMG = { web: IMG + 'combo-trio-1200.webp', mid: IMG + 'combo-trio-720.webp', thumb: IMG + 'combo-trio-480.webp', sq_small: IMG + 'combo-trio-sq-160.webp', w: 1200, h: 1108 };
 
   function mediaUrl(key) {
     if (/^(assets\/|https?:\/\/)/.test(String(key))) return key;
@@ -246,7 +246,7 @@
     if (o.type !== 'pack' && isTrio(o)) {
       return small
         ? '<img class="thumb-photo cutout" src="' + COMBO_IMG.sq_small + '" width="160" height="160" alt="" loading="lazy">'
-        : '<img class="combo-cutout" src="' + COMBO_IMG.thumb + '" srcset="' + COMBO_IMG.thumb + ' 480w, ' + COMBO_IMG.web + ' 1200w" sizes="(max-width:640px) 70vw, 340px" width="' + COMBO_IMG.w + '" height="' + COMBO_IMG.h + '" alt="' + esc(o.contents || o.name) + '" loading="lazy" decoding="async">';
+        : '<img class="combo-cutout" src="' + COMBO_IMG.thumb + '" srcset="' + COMBO_IMG.thumb + ' 480w, ' + COMBO_IMG.mid + ' 720w, ' + COMBO_IMG.web + ' 1200w" sizes="(max-width:640px) 60vw, 340px" width="' + COMBO_IMG.w + '" height="' + COMBO_IMG.h + '" alt="' + esc(o.contents || o.name) + '" loading="lazy" decoding="async">';
     }
     var withImg = o.items.filter(function (i) { return i.image && i.image.web; });
     if (o.type === 'pack' && withImg.length) return '<div class="offer-photo">' + photoImg(withImg[0].image, { cls: 'photo', alt: o.name, square: true, tiny: small }) + '<span class="qty-badge">×' + esc(o.items[0].qty) + '</span></div>';

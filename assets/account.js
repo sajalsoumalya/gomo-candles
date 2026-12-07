@@ -2,7 +2,7 @@
    Loaded as an ES module after shop.js; talks to the shop through window.GomoShop and exposes window.GomoAuth. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
-  getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence, signInWithCustomToken, signInWithEmailAndPassword,
+  initializeAuth, indexedDBLocalPersistence, browserPopupRedirectResolver, onAuthStateChanged, setPersistence, browserLocalPersistence, signInWithCustomToken, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, linkWithCredential, linkWithPopup, EmailAuthProvider, signOut as fbSignOut,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -18,7 +18,9 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 // ------------------------------------------------------------------ Firebase
 
 const fbApp = initializeApp(CFG.FIREBASE);
-const auth = getAuth(fbApp);
+// No popup/redirect helper at start-up: it would load Google's sign-in frame (~100 KB) on every page view.
+// It is passed only to the calls that open Google sign-in.
+const auth = initializeAuth(fbApp, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
 setPersistence(auth, browserLocalPersistence).catch(() => {});
 const google = new GoogleAuthProvider();
 google.setCustomParameters({ prompt: 'select_account' });
@@ -90,7 +92,7 @@ onAuthStateChanged(auth, async (user) => {
 // Google sign-in by redirect (popup blocked, Instagram/Facebook in-app browser): pick up where the customer was.
 let redirectReason = null;
 try { redirectReason = sessionStorage.getItem('gomo_auth_reason'); if (redirectReason) sessionStorage.removeItem('gomo_auth_reason'); } catch { /* storage blocked */ }
-getRedirectResult(auth).then((r) => { if (r?.user) { am.reason = redirectReason || am.reason; afterSignIn(); } }).catch((e) => { if (!silent(e)) setTimeout(() => S.toast(fbMessage(e)), 600); });
+if (redirectReason) getRedirectResult(auth, browserPopupRedirectResolver).then((r) => { if (r?.user) { am.reason = redirectReason || am.reason; afterSignIn(); } }).catch((e) => { if (!silent(e)) setTimeout(() => S.toast(fbMessage(e)), 600); });
 
 // ------------------------------------------------------------------ header button
 
@@ -467,12 +469,12 @@ async function passwordSignIn(email, password) {
 async function googleSignIn() {
   setAm({ busy: true, error: '' });
   try {
-    await signInWithPopup(auth, google);
+    await signInWithPopup(auth, google, browserPopupRedirectResolver);
     await afterSignIn(false);
   } catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
       sessionStorage.setItem('gomo_auth_reason', am.reason || 'account');
-      return signInWithRedirect(auth, google);
+      return signInWithRedirect(auth, google, browserPopupRedirectResolver);
     }
     setAm({ busy: false, error: silent(e) ? '' : fbMessage(e) });
   }
@@ -809,7 +811,7 @@ async function linkEmail(form) {
 
 async function linkGoogle() {
   try {
-    await linkWithPopup(auth.currentUser, google);
+    await linkWithPopup(auth.currentUser, google, browserPopupRedirectResolver);
     await getToken(true);
     await loadProfile();
     S.toast('Google connected');
