@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>GoMo Journal</title><link>https://gomo.earthenbeauty.in/journal/</link><description>Candle care, calm evening rituals, the meaning of the Evil Eye and thoughtful gifting, from GoMo Candles in Kolkata.</description><language>en-in</language>
+  <atom:link href="https://gomo.earthenbeauty.in/journal/feed.xml" rel="self" type="application/rss+xml" />
+  <item><title>How to Burn a Candle Properly: 7 Simple Habits for a Longer, Cleaner Burn</title><link>https://gomo.earthenbeauty.in/journal/how-to-burn-a-candle-properly</link><guid>https://gomo.earthenbeauty.in/journal/how-to-burn-a-candle-properly</guid>
+    <pubDate>Mon, 07 Dec 2026 03:30:00 GMT</pubDate><description>The first burn decides how your candle behaves for its whole life. Seven easy habits for an even melt, a steady flame and more hours from every candle.</description>
+    <media:content url="https://gomo.earthenbeauty.in/assets/journal/burn-1600.jpg" medium="image" width="1600" height="900" /></item>
+  <item><title>The Evil Eye (Nazar): What It Means and Why We Keep It at Home</title><link>https://gomo.earthenbeauty.in/journal/evil-eye-nazar-meaning</link><guid>https://gomo.earthenbeauty.in/journal/evil-eye-nazar-meaning</guid>
+    <pubDate>Sun, 06 Dec 2026 03:30:00 GMT</pubDate><description>Almost every Indian home knows the blue eye. Where the Nazar comes from, what people believe it does, and simple ways to keep one in your space.</description>
+    <media:content url="https://gomo.earthenbeauty.in/assets/journal/nazar-1600.jpg" medium="image" width="1600" height="900" /></item>
+  <item><title>A Calm Bedtime Ritual: How to Use a Lavender Linen Mist</title><link>https://gomo.earthenbeauty.in/journal/linen-mist-for-better-sleep</link><guid>https://gomo.earthenbeauty.in/journal/linen-mist-for-better-sleep</guid>
+    <pubDate>Sat, 05 Dec 2026 03:30:00 GMT</pubDate><description>A simple wind-down routine for busy evenings, and exactly how to use a lavender pillow and linen mist without staining your sheets.</description>
+    <media:content url="https://gomo.earthenbeauty.in/assets/journal/sleep-1600.jpg" medium="image" width="1600" height="900" /></item>
+  <item><title>Thoughtful Gift Ideas Under ₹1,000 for Diwali, Housewarmings and Birthdays</title><link>https://gomo.earthenbeauty.in/journal/thoughtful-gift-ideas-under-1000</link><guid>https://gomo.earthenbeauty.in/journal/thoughtful-gift-ideas-under-1000</guid>
+    <pubDate>Fri, 04 Dec 2026 03:30:00 GMT</pubDate><description>Gifts that feel personal without costing much: calm, protective and beautifully boxed ideas for festivals, new homes and the people who need a little peace.</description>
+    <media:content url="https://gomo.earthenbeauty.in/assets/journal/gifts-1600.jpg" medium="image" width="1600" height="900" /></item>
+</channel>
+</rss>
