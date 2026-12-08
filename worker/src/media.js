@@ -18,6 +18,7 @@ const LIMITS = {
   original: { max: 50 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif'] },
   web: { max: 6 * 1024 * 1024, types: ['image/webp', 'image/jpeg'] },
   thumb: { max: 1024 * 1024, types: ['image/webp', 'image/jpeg'] },
+  sm: { max: 512 * 1024, types: ['image/webp', 'image/jpeg'] }, // 320 px, for small cards and icons
 };
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/heic': 'heic', 'image/heif': 'heif' };
 const UPLOADING_TTL = 6 * 3600_000;
@@ -57,7 +58,8 @@ function publicMedia(m) {
 /** Image entry as stored on a product and sent to the shop. */
 export function productImage(m, alt) {
   return { id: m.id, alt: alt ?? m.alt ?? '', w: m.w || null, h: m.h || null, color: m.transparent ? null : m.color || null, transparent: !!m.transparent,
-    web: m.variants?.web?.key || m.variants?.original?.key, thumb: m.variants?.thumb?.key || m.variants?.web?.key || m.variants?.original?.key };
+    web: m.variants?.web?.key || m.variants?.original?.key, thumb: m.variants?.thumb?.key || m.variants?.web?.key || m.variants?.original?.key,
+    ...(m.variants?.sm?.key ? { sm: m.variants.sm.key } : {}) };
 }
 
 // --------------------------------------------------------------------------- admin: upload lifecycle
@@ -87,9 +89,9 @@ export async function adminCreateMedia(request, env) {
   const variants = {};
   const fields = {};
   const client = s3(env);
-  for (const name of ['original', 'web', 'thumb']) {
+  for (const name of ['original', 'web', 'thumb', 'sm']) {
     const v = body.variants?.[name];
-    if (!v) { if (name !== 'thumb') fields[name] = 'Missing'; continue; }
+    if (!v) { if (name !== 'thumb' && name !== 'sm') fields[name] = 'Missing'; continue; }
     const type = String(v.type || '').toLowerCase();
     const size = Number(v.size);
     if (!LIMITS[name].types.includes(type)) { fields[name] = `Unsupported file type (${type || 'unknown'}).`; continue; }

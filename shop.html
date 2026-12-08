@@ -39,7 +39,9 @@
   <meta name="twitter:image" content="https://gomo.earthenbeauty.in/assets/social/twitter-1200x628.jpg?v=2" />
   <meta name="twitter:image:alt" content="GoMo logo with the Evil Eye Candle, Linen Mist and Evil Eye charm — More than a candle. A moment of peace. Combo of 3 at ₹799." />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","name":"GoMo Candles","url":"https://gomo.earthenbeauty.in/","logo":"https://gomo.earthenbeauty.in/assets/brand/icon-512.png","image":"https://gomo.earthenbeauty.in/assets/social/og-1200x630.jpg?v=2","description":"Evil Eye candles, sachets and linen mist — aromatherapy and protection, handcrafted in Kolkata.","email":"support@earthenbeauty.in","address":{"@type":"PostalAddress","addressLocality":"Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"parentOrganization":{"@type":"Organization","name":"Earthen Beauty"},"sameAs":["https://instagram.com/gomocandles"]}</script>
-  <link rel="preload" as="image" href="assets/img/hero-ritual-720.webp" imagesrcset="assets/img/hero-ritual-480.webp 480w, assets/img/hero-ritual-720.webp 720w, assets/img/hero-ritual-1080.webp 1080w" imagesizes="(max-width:980px) calc(100vw - 40px), 560px" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/img/hero-ritual-720.webp" imagesrcset="assets/img/hero-ritual-480.webp 480w, assets/img/hero-ritual-600.webp 600w, assets/img/hero-ritual-720.webp 720w, assets/img/hero-ritual-1080.webp 1080w" imagesizes="(max-width:980px) calc(100vw - 40px), 560px" fetchpriority="high" />
+  <link rel="preconnect" href="https://gomo-api.soumalya9862.workers.dev" crossorigin />
+  <link rel="preload" href="https://gomo-api.soumalya9862.workers.dev/api/catalog" as="fetch" crossorigin="anonymous" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" />
@@ -153,9 +155,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .season-top{display:flex;gap:12px;align-items:center}
 .season-thumb{width:54px;height:58px;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .season-thumb svg{width:38px;height:44px}
-.season small{font-size:.68rem;color:var(--muted);display:block}
+.season small{font-size:.68rem;color:#4f4740;display:block}
 .season b{display:block;font-size:.78rem;font-weight:700;line-height:1.25;margin-top:2px}
-.season p{font-size:.7rem;color:var(--muted);line-height:1.5;margin:12px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.season p{font-size:.7rem;color:#4f4740;line-height:1.5;margin:12px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .season p strong{color:var(--rust);font-weight:700}
 .season-nav{display:flex;justify-content:flex-end;gap:8px}
 .season-nav .arrow-btn{width:32px;height:32px}
@@ -217,7 +219,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pack-toggle button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(60,40,20,.1)}
 .pack-toggle button.on span{color:var(--rust);opacity:1}
 .save-tag{display:inline-block;background:var(--rust);color:#fff;font-family:var(--f-b);font-size:.62rem;font-weight:700;letter-spacing:.04em;padding:3px 7px;border-radius:var(--pill);margin-left:6px;vertical-align:middle}
-.was{text-decoration:line-through;color:var(--muted);opacity:.8}
+.was{text-decoration:line-through;color:#5f564d}
 
 /* OFFER BAR */
 .offer-bar{display:flex;align-items:center;justify-content:center;gap:10px 18px;flex-wrap:wrap;background:var(--ink);color:#f4e9dc;font-size:.82rem;padding:10px clamp(18px,4vw,52px);text-align:center}
@@ -302,11 +304,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cta-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
 
 /* FOOTER */
-.foot{margin-top:0;background:var(--ink);color:rgba(255,255,255,.62);padding:clamp(34px,4vw,48px) clamp(18px,4vw,52px) 26px}
+.foot{margin-top:0;background:var(--ink);color:rgba(255,255,255,.78);padding:clamp(34px,4vw,48px) clamp(18px,4vw,52px) 26px}
 .foot-main{display:flex;align-items:center;justify-content:space-between;gap:22px 32px;flex-wrap:wrap;padding-bottom:26px;border-bottom:1px solid rgba(255,255,255,.1)}
 .foot .logo-mark{color:#fff;width:48px;height:49px}
 .foot-nav{display:flex;flex-wrap:wrap;gap:10px 26px}
-.foot-nav a{font-size:.92rem;color:rgba(255,255,255,.72);transition:color .2s}
+.foot-nav a{font-size:.92rem;color:rgba(255,255,255,.86);transition:color .2s}
 .foot-nav a:hover{color:#fff}
 .foot .socials{display:flex;gap:10px}
 .soc{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);transition:background .2s,color .2s}
@@ -317,8 +319,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .foot-policies{display:flex;flex-wrap:wrap;gap:8px 22px}
 .foot-policies a{font-size:.8rem;color:rgba(255,255,255,.5);transition:color .2s}
 .foot-policies a:hover{color:#fff}
-.foot-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:.78rem;color:rgba(255,255,255,.34)}
-.foot-bot a{color:#e3b07e}
+.foot-bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:.78rem;color:rgba(255,255,255,.72)}
+.foot-bot a{color:#e3b07e;text-decoration:underline;text-underline-offset:2px}
 .foot-credit a{font-weight:600}
 @media (max-width:640px){.foot-main{flex-direction:column;align-items:flex-start}.foot-nav{gap:10px 20px}.foot-bot{flex-direction:column}}
 
@@ -771,7 +773,7 @@ img.studio{mix-blend-mode:multiply}
 
     <div class="hero-visual">
       <figure class="hero-photo">
-        <img src="assets/img/hero-ritual-720.webp" srcset="assets/img/hero-ritual-480.webp 480w, assets/img/hero-ritual-720.webp 720w, assets/img/hero-ritual-1080.webp 1080w" sizes="(max-width:980px) calc(100vw - 40px), 560px" width="1080" height="1080" alt="The GoMo ritual: Evil Eye Candle, Dutch Lavender Linen Mist and Evil Eye charm with lavender" fetchpriority="high" decoding="async">
+        <img src="assets/img/hero-ritual-720.webp" srcset="assets/img/hero-ritual-480.webp 480w, assets/img/hero-ritual-600.webp 600w, assets/img/hero-ritual-720.webp 720w, assets/img/hero-ritual-1080.webp 1080w" sizes="(max-width:980px) calc(100vw - 40px), 560px" width="1080" height="1080" alt="The GoMo ritual: Evil Eye Candle, Dutch Lavender Linen Mist and Evil Eye charm with lavender" fetchpriority="high" decoding="async">
       </figure>
 
       <div class="float-cards">
@@ -867,10 +869,10 @@ img.studio{mix-blend-mode:multiply}
       <div class="eyebrow r">Your Evening Ritual</div>
       <h2 class="h-sec r d1">Four steps to <em>peace</em></h2>
       <div class="steps">
-        <div class="step r"><div class="step-img"><img data-photo="sachet" data-size="md" class="studio" src="assets/img/sachet-sq-480.webp" alt="Evil Eye charm" loading="lazy" decoding="async"></div><div class="step-n">01</div><b>Create the Space</b><p>Find a quiet corner. Dim the lights. Place your GoMo Candle or Sachet where you'll unwind.</p></div>
-        <div class="step r d1"><div class="step-img"><img data-photo="candle" data-size="md" class="studio" src="assets/img/candle-sq-480.webp" alt="Lit Evil Eye Candle" loading="lazy" decoding="async"></div><div class="step-n">02</div><b>Light &amp; Breathe</b><p>Light the candle and take three deep breaths. Let the fragrance settle over you like a warm embrace.</p></div>
-        <div class="step r d2"><div class="step-img"><img data-photo="spray" data-size="md" class="studio" src="assets/img/mist-sq-480.webp" alt="Lavender linen mist" loading="lazy" decoding="async"></div><div class="step-n">03</div><b>Mist Your Pillow</b><p>Two sprays of Linen Mist on your pillow. Let the scent prepare your mind for restful sleep.</p></div>
-        <div class="step r d3"><div class="step-img"><img data-offer-photo="combo-trio" data-size="md" class="cutout" src="assets/img/combo-trio-480.webp" alt="Candle, charm and mist together" loading="lazy" decoding="async"></div><div class="step-n">04</div><b>Rest &amp; Restore</b><p>Close your eyes. The Evil Eye watches over you. Wake up lighter, calmer, ready.</p></div>
+        <div class="step r"><div class="step-img"><img data-photo="sachet" data-size="md" class="studio" src="assets/img/sachet-sq-300.webp" width="300" height="300" alt="Evil Eye charm" loading="lazy" decoding="async"></div><div class="step-n">01</div><b>Create the Space</b><p>Find a quiet corner. Dim the lights. Place your GoMo Candle or Sachet where you'll unwind.</p></div>
+        <div class="step r d1"><div class="step-img"><img data-photo="candle" data-size="md" class="studio" src="assets/img/candle-sq-300.webp" width="300" height="300" alt="Lit Evil Eye Candle" loading="lazy" decoding="async"></div><div class="step-n">02</div><b>Light &amp; Breathe</b><p>Light the candle and take three deep breaths. Let the fragrance settle over you like a warm embrace.</p></div>
+        <div class="step r d2"><div class="step-img"><img data-photo="spray" data-size="md" class="studio" src="assets/img/mist-sq-300.webp" width="300" height="300" alt="Lavender linen mist" loading="lazy" decoding="async"></div><div class="step-n">03</div><b>Mist Your Pillow</b><p>Two sprays of Linen Mist on your pillow. Let the scent prepare your mind for restful sleep.</p></div>
+        <div class="step r d3"><div class="step-img"><img data-offer-photo="combo-trio" data-size="md" class="cutout" src="assets/img/combo-trio-300.webp" alt="Candle, charm and mist together" loading="lazy" decoding="async"></div><div class="step-n">04</div><b>Rest &amp; Restore</b><p>Close your eyes. The Evil Eye watches over you. Wake up lighter, calmer, ready.</p></div>
       </div>
     </div>
   </section>
@@ -1121,8 +1123,17 @@ img.studio{mix-blend-mode:multiply}
 </div>
 
 <script src="assets/config.js"></script>
-<script src="assets/shop.js"></script>
-<script src="assets/location.js"></script>
-<script type="module" src="assets/account.js"></script>
+<script src="assets/shop.min.js"></script>
+<script src="assets/location.min.js"></script>
+<script>(function () {
+  // Sign-in (Firebase) loads once the page is on screen; at once on /account or when returning from Google sign-in.
+  var go = function () { if (go.done) return; go.done = 1; var m = document.createElement('script'); m.type = 'module'; m.src = 'assets/account.min.js'; document.body.appendChild(m); };
+  var now = /^\/account/.test(location.pathname); try { now = now || !!sessionStorage.getItem('gomo_auth_reason'); } catch (e) {}
+  if (now) return go();
+  window.GomoLoadAuth = go;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { addEventListener(ev, go, { once: true, passive: true }); });
+  addEventListener('load', function () { setTimeout(go, 1200); });
+  setTimeout(go, 4000); // in case the page's load event is slow (big images, slow network)
+})();</script>
 </body>
 </html>

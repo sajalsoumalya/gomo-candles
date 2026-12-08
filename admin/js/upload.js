@@ -9,6 +9,7 @@ import { api } from './api.js';
 
 const WEB_MAX = 2000;
 const THUMB_MAX = 480;
+const SM_MAX = 320; // small cards, thumbnails and icons on the shop
 const PARALLEL = 3;
 const RETRIES = 3;
 const PENDING_KEY = 'gomo_admin_pending_uploads';
@@ -89,11 +90,11 @@ export async function prepare(file) {
       : 'This photo could not be read. It may be damaged — try exporting it again.');
   }
   if (bitmap.width < 300 || bitmap.height < 300) throw new UploadError('This photo is too small. Use at least 600 × 600 pixels for a sharp product photo.');
-  const [web, thumb, sha] = await Promise.all([scaled(bitmap, WEB_MAX, 0.85), scaled(bitmap, THUMB_MAX, 0.8), sha256(file)]);
+  const [web, thumb, sm, sha] = await Promise.all([scaled(bitmap, WEB_MAX, 0.85), scaled(bitmap, THUMB_MAX, 0.8), scaled(bitmap, SM_MAX, 0.78), sha256(file)]);
   const transparent = hasTransparency(thumb.canvas);
   const color = transparent ? null : dominantColor(thumb.canvas);
   bitmap.close?.();
-  return { file, sha, web: web.blob, thumb: thumb.blob, w: web.w, h: web.h, color, transparent, preview: URL.createObjectURL(thumb.blob) };
+  return { file, sha, web: web.blob, thumb: thumb.blob, sm: sm.blob, w: web.w, h: web.h, color, transparent, preview: URL.createObjectURL(thumb.blob) };
 }
 
 // ---------------------------------------------------------------- transport
@@ -142,7 +143,7 @@ async function withRetry(fn, signal) {
  */
 export async function upload(prep, opts) {
   const { productId, signal, onProgress } = opts;
-  const blobs = { original: prep.file, web: prep.web, thumb: prep.thumb };
+  const blobs = { original: prep.file, web: prep.web, thumb: prep.thumb, ...(prep.sm ? { sm: prep.sm } : {}) };
   let media = opts.media;
   if (!media) {
     const created = await api('/api/admin/media', {

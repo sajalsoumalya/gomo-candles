@@ -559,7 +559,7 @@ img.is-cutout{background:transparent!important;object-fit:contain!important;bord
 .cookie-txt a{color:var(--rust);font-weight:600}
 .cookie-btns{display:flex;gap:10px;flex:none}
 .cookie-btns .btn{min-height:44px;padding:0 22px;border-radius:12px;font-weight:600;font-size:.92rem;white-space:nowrap}
-.cookie-yes{background:#f4a34a;color:#fff}
+.cookie-yes{background:#f4a34a;color:#2a1a08}
 .cookie-yes:hover{background:#e8913a}
 .cookie-no{background:#14304f;color:#fff}
 .cookie-no:hover{background:#0e2540}

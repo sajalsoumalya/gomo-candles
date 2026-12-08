@@ -15,7 +15,9 @@ const TYPES = {
 };
 
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  // local preview always uses the readable scripts (production loads the minified copies made by tools/minify.mjs)
+  path = path.replace(/^(\/assets\/(?:shop|account|location))\.min\.js$/, '$1.js');
   let file = normalize(join(root, path));
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   try {
