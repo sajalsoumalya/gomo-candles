@@ -505,16 +505,68 @@
           '<div class="pdp-info">' +
             '<span class="prod-cat">' + esc(p.category) + '</span>' +
             '<h1>' + esc(p.name) + '</h1>' +
-            price + options + actions +
+            (p.reviews ? '<a class="pdp-rating" href="#reviews">' + starsHtml(p.reviews.avg) + '<b>' + p.reviews.avg.toFixed(1) + '</b><span>(' + p.reviews.count + ' review' + (p.reviews.count === 1 ? '' : 's') + ')</span></a>' : '') +
+            price + options + actions + trustLine() +
             '<p class="pdp-desc">' + esc(p.description) + '</p>' +
             (p.chips && p.chips.length ? '<div class="chips">' + p.chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
             perks + specs +
           '</div>' +
         '</div>' +
       '</section>' +
+      reviewsSection(p) +
       (combo ? '<section class="wrap pdp-combo"><div class="eyebrow">Better together</div>' + comboCard(combo, false) + '</section>' : '') +
       (others.length ? '<section class="wrap sec pdp-related"><div class="sec-head"><div><div class="eyebrow">You may also like</div><h2 class="h-sec">More ways to find <em>your calm</em></h2></div></div>' +
         '<div class="cats">' + others.map(catTile).join('') + '</div></section>' : '');
+  }
+
+  // ------------------------------------------------------------------ trust line + reviews
+  function trustLine() {
+    var bits = [];
+    if (catalog.payments && catalog.payments.razorpay) bits.push('<span>' + PERK_ICONS.cod + 'Secure payment by Razorpay</span>');
+    if (catalog.payments && catalog.payments.cod) bits.push('<span>' + PERK_ICONS.ship + 'Cash on Delivery</span>');
+    bits.push('<span>' + PERK_ICONS.hand + 'Free replacement if it arrives damaged</span>');
+    return '<div class="trust-line">' + bits.join('') + '</div>';
+  }
+  function starsHtml(avg) {
+    var full = Math.round(avg * 2) / 2, out = '';
+    for (var i = 1; i <= 5; i++) out += '<i class="st' + (full >= i ? ' on' : full >= i - 0.5 ? ' half' : '') + '" aria-hidden="true">★</i>';
+    return '<span class="stars" role="img" aria-label="' + (Math.round(avg * 10) / 10) + ' out of 5 stars">' + out + '</span>';
+  }
+  var rv = { open: false, rating: 0, text: '', busy: false, msg: '', done: {} };
+  function reviewForm(p) {
+    if (rv.done[p.id]) return '<p class="rv-thanks">Thank you! Your review will appear here once we have checked it.</p>';
+    if (!rv.open) return '<button type="button" class="btn btn-line btn-sm" data-rvopen="' + esc(p.id) + '">Write a review</button>';
+    var stars = '';
+    for (var i = 1; i <= 5; i++) stars += '<button type="button" class="rv-star' + (rv.rating >= i ? ' on' : '') + '" data-rvstar="' + i + '" aria-label="' + i + ' star' + (i > 1 ? 's' : '') + '" aria-pressed="' + (rv.rating === i) + '">★</button>';
+    return '<form class="rv-form" data-rvform="' + esc(p.id) + '" novalidate><div class="rv-stars" role="group" aria-label="Your rating">' + stars + '</div>' +
+      '<label class="sr-only" for="rvText">Your review</label><textarea id="rvText" rows="3" maxlength="800" placeholder="What did you like? How do you use it?">' + esc(rv.text) + '</textarea>' +
+      (rv.msg ? '<p class="rv-msg">' + esc(rv.msg) + '</p>' : '') +
+      '<div class="rv-actions"><button type="submit" class="btn btn-rust btn-sm"' + (rv.busy ? ' disabled' : '') + '>' + (rv.busy ? 'Sending…' : 'Submit review') + '</button>' +
+      '<button type="button" class="link-btn" data-rvclose>Cancel</button></div><p class="rv-note">Only customers whose order has been delivered can review. Reviews appear after a quick check.</p></form>';
+  }
+  function reviewsSection(p) {
+    var r = p.reviews;
+    return '<section class="wrap pdp-reviews" id="reviews"><div class="rv-head"><div><div class="eyebrow">Reviews</div><h2 class="h-sec">What customers <em>say</em></h2></div>' +
+      (r ? '<div class="rv-score"><b>' + r.avg.toFixed(1) + '</b>' + starsHtml(r.avg) + '<small>' + r.count + ' verified review' + (r.count === 1 ? '' : 's') + '</small></div>' : '') + '</div>' +
+      (r ? '<ul class="rv-list">' + r.list.map(function (x) {
+        return '<li>' + starsHtml(x.rating) + '<p>' + esc(x.text) + '</p><small><b>' + esc(x.name) + '</b> · Verified buyer · ' + esc(fmtDay(x.date)) + '</small></li>';
+      }).join('') + '</ul>' : '<p class="rv-empty">No reviews yet. Bought this? Be the first to share how it feels at home.</p>') +
+      '<div class="rv-write" id="rvWrite">' + reviewForm(p) + '</div></section>';
+  }
+  function fmtDay(d) { try { return new Date(d + 'T00:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } }
+  function redrawReviewForm(pid) { var w = $('#rvWrite'), p = prodById[pid]; if (w && p) w.innerHTML = reviewForm(p); }
+  function submitReview(pid) {
+    var ta = $('#rvText'); rv.text = ta ? ta.value : rv.text;
+    if (!rv.rating) { rv.msg = 'Please choose 1 to 5 stars.'; return redrawReviewForm(pid); }
+    if (String(rv.text).trim().length < 10) { rv.msg = 'Please write at least a few words.'; return redrawReviewForm(pid); }
+    var go = function () {
+      rv.busy = true; rv.msg = ''; redrawReviewForm(pid);
+      api('/api/reviews', { method: 'POST', body: { product_id: pid, rating: rv.rating, text: rv.text } })
+        .then(function () { rv.busy = false; rv.done[pid] = true; rv.open = false; rv.text = ''; rv.rating = 0; redrawReviewForm(pid); })
+        .catch(function (err) { rv.busy = false; rv.msg = err.message; redrawReviewForm(pid); });
+    };
+    if (window.GomoAuth && !window.GomoAuth.user) window.GomoAuth.require('account').then(go).catch(function () {});
+    else go();
   }
 
   // ------------------------------------------------------------------ shop page (/shop) and combo pages (/combo/<slug>)
@@ -679,7 +731,7 @@
           '<div class="pdp-info">' +
             '<span class="prod-cat">' + offerKind(o) + '</span>' +
             '<h1>' + esc(o.name) + '</h1>' +
-            price + actions +
+            price + actions + trustLine() +
             (o.description ? '<p class="pdp-desc">' + esc(o.description) + '</p>' : '') +
             inside + perks + specs +
           '</div>' +
@@ -829,6 +881,13 @@
       if (p && buyable(p)) el.innerHTML = priceWithMrp(p);
     });
     var pre = prepaidRule(), sh = catalog.shipping;
+    var st = catalog.store || {}, biz = $('#footBiz');
+    if (biz) {
+      var line = [st.legal_name || 'Earthen Beauty', String(st.address || '').replace(/\s*\n+\s*/g, ', ').replace(/,\s*,/g, ','), st.gstin ? 'GSTIN ' + st.gstin : ''].filter(Boolean).map(esc).join(' \u00b7 ');
+      var contact = [st.whatsapp ? '<a href="https://wa.me/' + esc(String(st.whatsapp).replace(/\D/g, '')) + '" target="_blank" rel="noopener">WhatsApp +' + esc(String(st.whatsapp).replace(/\D/g, '')) + '</a>' : '',
+        st.email ? '<a href="mailto:' + esc(st.email) + '">' + esc(st.email) + '</a>' : ''].filter(Boolean).join(' \u00b7 ');
+      biz.innerHTML = line + (contact ? '<br>' + contact : '');
+    }
     $$('[data-ship-policy]').forEach(function (el) {
       var cod = sh.fee || 0, onl = pre ? (pre.prepaid_fee || 0) : cod, above = sh.free_above != null ? ' (free on orders ' + (sh.include_equal ? 'from ' : 'above ') + inr(sh.free_above) + ')' : '';
       el.innerHTML = !cod && !onl ? 'Shipping is <strong>free on every order</strong>. If this changes, the charge will be shown in your cart and at checkout before you place the order.'
@@ -1671,6 +1730,11 @@
       var gnav = t.closest('[data-gnav]');
       if (gnav) { e.preventDefault(); showPhoto(gnav.getAttribute('data-gnav') === 'next' ? gi + 1 : gnav.getAttribute('data-gnav') === 'prev' ? gi - 1 : Number(gnav.getAttribute('data-gnav'))); return; }
       if (t.closest('#toCheckout')) { e.preventDefault(); openCheckout(); return; }
+      var rvOpen = t.closest('[data-rvopen]');
+      if (rvOpen) { e.preventDefault(); rv.open = true; rv.msg = ''; redrawReviewForm(rvOpen.getAttribute('data-rvopen')); var tx = $('#rvText'); if (tx) tx.focus(); return; }
+      var rvStar = t.closest('[data-rvstar]');
+      if (rvStar) { e.preventDefault(); var fm = rvStar.closest('[data-rvform]'); rv.rating = Number(rvStar.getAttribute('data-rvstar')); rv.text = ($('#rvText') || {}).value || rv.text; redrawReviewForm(fm.getAttribute('data-rvform')); return; }
+      if (t.closest('[data-rvclose]')) { e.preventDefault(); var fc = t.closest('[data-rvform]'); rv.open = false; rv.msg = ''; redrawReviewForm(fc.getAttribute('data-rvform')); return; }
       var trackPay = t.closest('[data-trackpay]');
       if (trackPay) { e.preventDefault(); var tpNo = trackPay.getAttribute('data-trackpay'); resumePayment(tpNo, normPhone(tk.phone), tk.data); return; }
       var trackBtn = t.closest('[data-track]');
@@ -1722,6 +1786,11 @@
       if (go) { ck.step = Number(go.getAttribute('data-goto')); renderCheckout(); return; }
     });
 
+    document.addEventListener('submit', function (e) {
+      var f = e.target.closest && e.target.closest('[data-rvform]');
+      if (f) { e.preventDefault(); submitReview(f.getAttribute('data-rvform')); }
+    });
+    if (location.hash === '#review') setTimeout(function () { var b = $('[data-rvopen]'); if (b) { b.click(); $('#reviews').scrollIntoView({ behavior: 'smooth' }); } }, 1200);
     document.addEventListener('input', function (e) {
       if (e.target.id === 'ck-coupon') ck.couponTyped = e.target.value;
       var f = e.target.closest('#checkoutModal [name]');

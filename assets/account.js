@@ -575,6 +575,7 @@ async function openAccount() {
   try { await loadProfile(); } catch { /* keep the cached profile */ }
   renderAccount();
   try { acc.orders = (await S.api('/api/account/orders')).orders; acc.ordersFailed = false; } catch (e) { acc.orders = []; acc.ordersFailed = true; acc.error = e.message; }
+  try { acc.canReview = (await S.api('/api/reviews/mine')).can_review || []; } catch { acc.canReview = []; }
   renderAccount();
 }
 
@@ -694,6 +695,7 @@ function renderAccount() {
       ${todo ? `<div class="ap-todo"><b>${todo === 1 ? '1 step left' : `${todo} steps left`}</b> Confirm your details below so we can deliver and keep you updated.</div>` : ''}
       <div class="ap-grid acct-body">
         <div class="ap-main">
+          ${(acc.canReview || []).length ? `<section class="ap-card ap-review"><div class="ap-card-h"><h2>Rate your purchases</h2></div><p class="muted" style="margin:0 0 10px">Loved it? A quick review helps other customers and our small team in Kolkata.</p><div class="ap-review-list">${acc.canReview.map((id) => { const p = (S.catalog().products || []).find((x) => x.id === id); return p ? `<a class="btn btn-line btn-sm" href="/product/${esc(String(p.name).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''))}#review">★ Review ${esc(p.name)}</a>` : ''; }).join('')}</div></section>` : ''}
           <section class="ap-card"><div class="ap-card-h"><h2>Your orders</h2><a href="/shop" class="link-btn">Shop more →</a></div>${orders}</section>
           <section class="ap-card"><div class="ap-card-h"><h2>Saved addresses</h2></div>${addresses}</section>
         </div>

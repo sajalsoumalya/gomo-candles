@@ -40,9 +40,9 @@ export const DEFAULT_TEMPLATES = {
     email_intro: 'Hi {{name}},\n\nYour order is out for delivery and will reach you today.',
   },
   delivered: {
-    whatsapp: '🌿 *Delivered — enjoy your moment of peace*\n\nHi {{name}}, your order *{{order_no}}* has been delivered.\n\nWe hope it brings calm and warmth to your space. If anything isn\'t right, just reply to this message — we\'re happy to help.\n\nThank you for choosing {{store_name}} 💛' + SIGN,
+    whatsapp: '🌿 *Delivered — enjoy your moment of peace*\n\nHi {{name}}, your order *{{order_no}}* has been delivered.\n\nWe hope it brings calm and warmth to your space. If anything isn\'t right, just reply to this message — we\'re happy to help.\n\n⭐ Loved it? Leave a quick review: {{review_link}}\n\nThank you for choosing {{store_name}} 💛' + SIGN,
     email_subject: 'Delivered — order {{order_no}}',
-    email_intro: 'Hi {{name}},\n\nYour order has been delivered. We hope it brings calm and warmth to your space.\n\nIf anything isn\'t quite right, simply reply to this email — we\'re always happy to help.',
+    email_intro: 'Hi {{name}},\n\nYour order has been delivered. We hope it brings calm and warmth to your space.\n\nLoved it? You can leave a quick review from your account: {{review_link}}\n\nIf anything isn\'t quite right, simply reply to this email — we\'re always happy to help.',
   },
   cancelled: {
     whatsapp: '*Order cancelled*\n\nHi {{name}}, your order *{{order_no}}* has been cancelled.\n\nIf this was unexpected or you need any help, please message us at {{store_whatsapp}} — we\'re here for you.' + SIGN,

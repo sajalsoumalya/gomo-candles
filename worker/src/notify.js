@@ -45,6 +45,7 @@ export function orderVars(order, items, settings) {
       .filter(Boolean).join('\n'),
     cod_note: order.payment_method === 'cod' && order.payment_status !== 'paid' ? `💵 Please keep *${inr(order.total)}* ready (Cash on Delivery).` : '',
     track_link: shopUrl ? `${shopUrl}/#track/${order.order_no}` : order.order_no,
+    review_link: shopUrl ? `${shopUrl}/account` : '',
     address: [order.address_line1, order.address_line2, order.landmark, `${order.city}, ${order.state} ${order.pincode}`].filter(Boolean).join(', '),
     store_name: settings.store.name,
     store_whatsapp: settings.store.whatsapp ? '+' + settings.store.whatsapp : '',

@@ -572,3 +572,38 @@ img.is-cutout{background:transparent!important;object-fit:contain!important;bord
   .cookie-btns .btn{flex:1;padding:0 10px;font-size:.86rem}
 }
 @media (prefers-reduced-motion:reduce){.cookie-bar{transition:none}}
+
+/* trust line, ratings, reviews */
+.trust-line{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 4px;font-size:.78rem;color:var(--muted)}
+.trust-line span{display:inline-flex;align-items:center;gap:6px}
+.trust-line svg{width:16px;height:16px;flex:none;color:var(--sage,#4f7a69)}
+.stars{display:inline-flex;gap:1px;line-height:1}
+.st{font-style:normal;color:#d8cfc4;font-size:1rem}
+.st.on{color:#e0a43a}
+.st.half{background:linear-gradient(90deg,#e0a43a 50%,#d8cfc4 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pdp-rating{display:inline-flex;align-items:center;gap:6px;margin:-6px 0 12px;text-decoration:none;color:var(--ink);font-size:.88rem}
+.pdp-rating span{color:var(--muted)}
+.pdp-reviews{margin-top:34px}
+.rv-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:16px}
+.rv-score{display:flex;align-items:center;gap:8px}
+.rv-score b{font-family:var(--f-d);font-size:2rem;line-height:1}
+.rv-score small{color:var(--muted);font-size:.8rem}
+.rv-list{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:0 0 16px}
+.rv-list li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.rv-list p{margin:8px 0;font-size:.93rem;line-height:1.55;color:var(--ink-2)}
+.rv-list small{font-size:.76rem;color:var(--muted)}
+.rv-empty{color:var(--muted);margin-bottom:12px}
+.rv-form{max-width:560px;display:grid;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.rv-stars{display:flex;gap:4px}
+.rv-star{font-size:1.7rem;line-height:1;color:#d8cfc4;min-width:40px;min-height:40px}
+.rv-star.on{color:#e0a43a}
+.rv-form textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}
+.rv-actions{display:flex;align-items:center;gap:14px}
+.rv-msg{color:#b3261e;font-size:.84rem;margin:0}
+.rv-note{font-size:.74rem;color:var(--muted);margin:0}
+.rv-thanks{color:var(--sage,#4f7a69);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.foot-biz{font-size:.78rem;opacity:.75;line-height:1.6;margin:0}
+.foot-biz a{color:inherit}
+
+.ap-review-list{display:flex;flex-wrap:wrap;gap:8px}

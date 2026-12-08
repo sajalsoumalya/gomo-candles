@@ -1,3 +1,4 @@
+import { reviewSummaries } from './reviews.js';
 import { HttpError, json, nowIso, randomToken, slugify } from './util.js';
 import { isOfferLive, offerCompareAt, offerContents } from './pricing.js';
 import { validateOfferInput, validateProductInput } from './validate.js';
@@ -63,11 +64,11 @@ export function decorateOffer(offer, productsById, now = Date.now()) {
 }
 
 export async function getPublicCatalog(env) {
-  const [cat, settings] = await Promise.all([loadCatalog(env), getSettings(env)]);
+  const [cat, settings, reviews] = await Promise.all([loadCatalog(env), getSettings(env), reviewSummaries(env).catch(() => ({}))]);
   const now = Date.now();
   // Shoppers see only "few left" when stock is low, never the exact count above that.
   const products = cat.products.filter((p) => p.published).map(({ created_at, updated_at, published, stock, low_stock_at, in_stock_switch, hsn, gst_rate, ...p }) => ({
-    ...p, few_left: stock != null && stock > 0 && stock <= low_stock_at ? stock : null,
+    ...p, few_left: stock != null && stock > 0 && stock <= low_stock_at ? stock : null, reviews: reviews[p.id] || null,
   }));
   const offers = cat.offers
     .filter((o) => isOfferLive(o, now) && o.items.length && o.items.every((it) => cat.productsById[it.product_id]?.published))
@@ -79,7 +80,8 @@ export async function getPublicCatalog(env) {
     });
   const rzpOn = settings.payments.razorpay && integrations(env).razorpay;
   return {
-    store: { name: settings.store.name, whatsapp: settings.store.whatsapp, email: settings.store.email },
+    store: { name: settings.store.name, whatsapp: settings.store.whatsapp, email: settings.store.email,
+      legal_name: settings.invoice.legal_name || '', gstin: settings.invoice.gstin || '', address: settings.invoice.address || '' },
     shipping: settings.shipping,
     payments: { cod: settings.payments.cod, razorpay: rzpOn, razorpay_key_id: rzpOn ? env.RAZORPAY_KEY_ID : null },
     account: { otp_channels: otpChannels(env, settings), email_login: integrations(env).postal || env.DEV_OTP_ECHO === '1', turnstile_site_key: env.TURNSTILE_SECRET ? settings.otp.turnstile_site_key || null : null },

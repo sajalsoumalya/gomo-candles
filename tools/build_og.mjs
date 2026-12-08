@@ -27,7 +27,7 @@ const items = [
     kind: 'product', path: `/product/${slug(p.name) || p.id}`, slug: slug(p.name) || p.id, name: p.name,
     desc: p.description || `${p.name} from GoMo Candles — handcrafted in Kolkata.`,
     price: p.price > 0 ? p.price : null, mrp: p.mrp > p.price ? p.mrp : null, label: p.category || 'GoMo Candles',
-    images: [imgOf(p)].filter(Boolean), transparent: !!p.images?.[0]?.transparent, inStock: p.in_stock !== false,
+    images: [imgOf(p)].filter(Boolean), transparent: !!p.images?.[0]?.transparent, inStock: p.in_stock !== false, reviews: p.reviews || null,
   })),
   ...cat.offers.map((o) => ({
     kind: 'combo', path: `/combo/${slug(o.name) || o.id}`, slug: slug(o.name) || o.id, name: o.name,
@@ -123,6 +123,8 @@ for (const it of items) {
     const ld = [{
       '@context': 'https://schema.org', '@type': 'Product', name: it.name, description: desc, image: imgs, sku: it.slug, url,
       brand: { '@type': 'Brand', name: 'GoMo Candles' }, category: it.label,
+      ...(it.reviews?.count ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: String(it.reviews.avg), reviewCount: it.reviews.count, bestRating: '5', worstRating: '1' },
+        review: it.reviews.list.slice(0, 5).map((r) => ({ '@type': 'Review', reviewRating: { '@type': 'Rating', ratingValue: String(r.rating), bestRating: '5' }, author: { '@type': 'Person', name: r.name }, datePublished: r.date, reviewBody: r.text })) } : {}),
       offers: { '@type': 'Offer', url, priceCurrency: 'INR', price: String(it.price), itemCondition: 'https://schema.org/NewCondition',
         availability: it.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         seller: { '@type': 'Organization', name: 'Earthen Beauty' },

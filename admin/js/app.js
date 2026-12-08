@@ -14,6 +14,7 @@ import { TABS as SETTINGS_TABS } from './views/settings.js';
 import * as notifications from './views/notifications.js';
 import * as customers from './views/customers.js';
 import * as coupons from './views/coupons.js';
+import * as reviews from './views/reviews.js';
 import * as roles from './views/roles.js';
 
 const root = document.getElementById('app');
@@ -30,6 +31,7 @@ const ROUTES = [
   { re: /^\/offers\/(new|[a-z0-9-]+)$/, view: offers, nav: 'offers', editor: true, live: ['catalog'], manual: true },
   { re: /^\/products$/, view: products, nav: 'products', live: ['catalog'] },
   { re: /^\/coupons$/, view: coupons, nav: 'coupons', live: ['coupons'] },
+  { re: /^\/reviews$/, view: reviews, nav: 'reviews', live: [] },
   { re: /^\/roles$/, view: roles, nav: 'roles', live: ['staff'] },
   { re: /^\/customers$/, view: customers, nav: 'customers', live: ['customers'] },
   { re: /^\/customers\/([A-Za-z0-9_-]{1,128})$/, view: customers, nav: 'customers', live: ['customers', 'orders'] },
@@ -43,6 +45,7 @@ const NAV = [
   ['offers', 'Offers', 'offers'],
   ['products', 'Products', 'products'],
   ['coupons', 'Coupons', 'offers'],
+  ['reviews', 'Reviews', 'star'],
   ['customers', 'Customers', 'users'],
   ['notifications', 'Messages', 'bell'],
 ];
@@ -50,7 +53,7 @@ const NAV = [
 const state = { user: null, admin: null, newOrders: 0 };
 
 // Which admin role can open which page (must match worker/src/staff.js).
-const NAV_AREA = { dashboard: 'orders', orders: 'orders', offers: 'catalog', products: 'catalog', coupons: 'coupons', customers: 'customers', notifications: 'messages' };
+const NAV_AREA = { dashboard: 'orders', orders: 'orders', offers: 'catalog', products: 'catalog', reviews: 'catalog', coupons: 'coupons', customers: 'customers', notifications: 'messages' };
 const hasArea = (area) => { const a = state.admin?.areas || []; return a.includes('*') || a.includes(area); };
 const isSuper = () => !!state.admin?.super || (state.admin?.areas || []).includes('*');
 export const allowed = (navKey) => (navKey === 'roles' ? isSuper() : navKey === 'settings' ? SETTINGS_TABS.some(([, , area]) => hasArea(area) || (area === 'set_team' && isSuper())) : hasArea(NAV_AREA[navKey]));

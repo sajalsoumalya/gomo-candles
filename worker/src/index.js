@@ -1,3 +1,4 @@
+import { myReviewOptions, createReview, adminListReviews, adminDecideReview } from './reviews.js';
 import { HttpError, json, readJson } from './util.js';
 import { db } from './db.js';
 import { requireAdmin, requireArea, adminEmails, requestAccess } from './auth.js';
@@ -113,6 +114,10 @@ const routes = [
   ['PUT', `/api/account/addresses/${MID}`, ({ request, env, m }) => updateAddress(request, env, m[1])],
   ['DELETE', `/api/account/addresses/${MID}`, ({ request, env, m }) => deleteAddress(request, env, m[1])],
   ['GET', '/api/account/orders', ({ request, env }) => myOrders(request, env)],
+  ['GET', '/api/reviews/mine', ({ request, env }) => myReviewOptions(request, env)],
+  ['POST', '/api/reviews', ({ request, env }) => createReview(request, env)],
+  ['GET', '/api/admin/reviews', ({ request, env }) => adminListReviews(request, env), 'admin'],
+  ['POST', '/api/admin/reviews/([A-Za-z0-9_-]{1,80})/([A-Za-z0-9_-]{1,40})', ({ request, env, m, admin }) => adminDecideReview(request, env, m[1], m[2], admin), 'admin'],
   ['GET', '/api/account/export', ({ request, env }) => exportMyData(request, env)],
   ['POST', '/api/account/delete', ({ request, env }) => deleteMyAccount(request, env)],
   ['GET', '/api/geo/reverse', ({ request, env, customer }) => geoReverse(request, env, customer.uid), 'customer'],

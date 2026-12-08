@@ -79,7 +79,7 @@ export function areaFor(method, path) {
   if (/^\/api\/admin\/alert-test/.test(path)) return 'set_notify';
   if (/^\/api\/admin\/(test-notification|integrations)/.test(path)) return 'set_integrations';
   if (/^\/api\/admin\/coupons/.test(path)) return 'coupons';
-  if (/^\/api\/admin\/(products|offers|media)/.test(path)) return 'catalog';
+  if (/^\/api\/admin\/(products|offers|media|reviews)/.test(path)) return 'catalog';
   if (/^\/api\/admin\/customers/.test(path)) return 'customers';
   if (/^\/api\/admin\/notifications/.test(path)) return 'messages';
   if (/^\/api\/admin\/exports/.test(path)) return 'exports';
