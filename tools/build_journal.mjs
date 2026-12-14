@@ -14,7 +14,8 @@ const img = (p, size) => `/assets/journal/${p.image}-${size === 'lg' ? '1600.jpg
 const posts = [...POSTS].sort((a, b) => (a.date < b.date ? 1 : -1));
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
-const head = ({ title, desc, url, image, type = 'website', extra = '' }) => `<!doctype html>
+const head = ({ title, desc, url, image, type = 'website', extra = '' }) => `<!-- Designed & Developed by BotB · https://botb.cloud -->
+<!doctype html>
 <html lang="en-IN">
 <head>
   <meta charset="utf-8" />
@@ -22,6 +23,12 @@ const head = ({ title, desc, url, image, type = 'website', extra = '' }) => `<!d
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="keywords" content="evil eye candle, scented candle India, aromatherapy candle, nazar candle, evil eye charm, wardrobe freshener, lavender linen mist, pillow mist, handmade candles Kolkata, candle gift set, Diwali gifts, housewarming gift" />
+  <meta name="geo.region" content="IN-WB" />
+  <meta name="geo.placename" content="Kolkata, West Bengal, India" />
+  <meta name="geo.position" content="22.5726;88.3639" />
+  <meta name="ICBM" content="22.5726, 88.3639" />
+  <script src="/assets/analytics.js"></script>
   <link rel="canonical" href="${url}" />
   <link rel="alternate" type="application/rss+xml" title="GoMo Journal" href="${SITE}/journal/feed.xml" />
   <meta property="og:site_name" content="GoMo Candles" />
@@ -75,7 +82,7 @@ for (const p of posts) {
     { '@type': 'ListItem', position: 3, name: p.title, item: url },
   ] };
   const more = posts.filter((x) => x.slug !== p.slug).slice(0, 3);
-  const html = `${head({ title: `${p.title} · GoMo Journal`, desc: p.description, url, image, type: 'article',
+  const html = `${head({ title: p.seoTitle || `${p.title} · GoMo Journal`, desc: p.description, url, image, type: 'article',
     extra: `<meta property="article:published_time" content="${p.date}T09:00:00+05:30" />\n  <meta property="article:author" content="${esc(AUTHOR.name)}" />\n  <meta property="article:section" content="${esc(p.category)}" />\n  <link rel="preload" as="image" href="${img(p, 'lg')}" fetchpriority="high" />\n  ${ld(article)}\n  ${ld(crumbs)}` })}
 <body>
 ${top}

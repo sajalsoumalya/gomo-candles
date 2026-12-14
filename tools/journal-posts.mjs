@@ -5,6 +5,7 @@ export const AUTHOR = { name: 'Nupur Sinha Jana', role: 'Founder, Earthen Beauty
 export const POSTS = [
   {
     slug: 'how-to-burn-a-candle-properly',
+    seoTitle: 'How to Burn a Candle Properly: 7 Habits · GoMo Journal',
     title: 'How to Burn a Candle Properly: 7 Simple Habits for a Longer, Cleaner Burn',
     description: 'The first burn decides how your candle behaves for its whole life. Seven easy habits for an even melt, a steady flame and more hours from every candle.',
     image: 'burn', imageAlt: 'The GoMo Evil Eye Candle burning on a study desk beside an open book',
@@ -31,6 +32,7 @@ export const POSTS = [
   },
   {
     slug: 'evil-eye-nazar-meaning',
+    seoTitle: 'Evil Eye (Nazar) Meaning & Where to Keep It · GoMo',
     title: 'The Evil Eye (Nazar): What It Means and Why We Keep It at Home',
     description: 'Almost every Indian home knows the blue eye. Where the Nazar comes from, what people believe it does, and simple ways to keep one in your space.',
     image: 'nazar', imageAlt: 'A blue Evil Eye charm hanging on a yellow ribbon inside a wardrobe',
@@ -54,6 +56,7 @@ export const POSTS = [
   },
   {
     slug: 'linen-mist-for-better-sleep',
+    seoTitle: 'Lavender Linen Mist: A Calm Bedtime Ritual · GoMo',
     title: 'A Calm Bedtime Ritual: How to Use a Lavender Linen Mist',
     description: 'A simple wind-down routine for busy evenings, and exactly how to use a lavender pillow and linen mist without staining your sheets.',
     image: 'sleep', imageAlt: 'Spraying Dutch Lavender Linen Mist over a white pillow before bed',
@@ -82,6 +85,7 @@ export const POSTS = [
   },
   {
     slug: 'thoughtful-gift-ideas-under-1000',
+    seoTitle: 'Gift Ideas Under ₹1,000 for Diwali & Housewarming · GoMo',
     title: 'Thoughtful Gift Ideas Under ₹1,000 for Diwali, Housewarmings and Birthdays',
     description: 'Gifts that feel personal without costing much: calm, protective and beautifully boxed ideas for festivals, new homes and the people who need a little peace.',
     image: 'gifts', imageAlt: 'A GoMo gift box opening with the Evil Eye Candle, Linen Mist and an Evil Eye charm',

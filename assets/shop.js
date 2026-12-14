@@ -97,7 +97,7 @@
       '<svg class="cookie-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="30" r="20" fill="#e7c38f" stroke="#9c5530" stroke-width="2.5"/>' +
         '<circle cx="25" cy="24" r="3" fill="#7f4224"/><circle cx="38" cy="22" r="2.4" fill="#7f4224"/><circle cx="40" cy="35" r="3" fill="#7f4224"/><circle cx="27" cy="38" r="2.2" fill="#7f4224"/>' +
         '<path d="M26 31c2 3 10 3 12 0" stroke="#7f4224" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="14" cy="52" r="2" fill="#e7c38f"/><circle cx="50" cy="54" r="1.6" fill="#e7c38f"/></svg>' +
-      '<div class="cookie-txt"><b>We use cookies</b><span>to keep your cart and sign-in working and give you a better experience. By using our website you agree to our <a href="/privacy-policy">policies</a>.</span></div>' +
+      '<div class="cookie-txt"><b>We use cookies</b><span>to keep your cart and sign-in working and give you a better experience. By using our website you agree to our <a href="/cookie-policy">cookie policy</a>.</span></div>' +
       '<div class="cookie-btns"><button type="button" class="btn cookie-yes" data-cookie="all">Sweet!</button>' +
       '<button type="button" class="btn cookie-no" data-cookie="essential">Sorry, I’m on a diet</button></div>';
     document.body.appendChild(el);
@@ -303,6 +303,8 @@
     if ((m = /^\/combo\/([^\/]+)$/.exec(path))) return { view: 'offer', slug: decodeSeg(m[1]) };
     if ((m = /^\/(shipping|returns|privacy)-policy$/.exec(path))) return { view: 'policy', page: m[1] };
     if (path === '/terms') return { view: 'policy', page: 'terms' };
+    if (path === '/disclaimer') return { view: 'policy', page: 'disclaimer' };
+    if (path === '/cookie-policy') return { view: 'policy', page: 'cookie' };
     return { view: 'home' };
   })();
   function routeSlug() { return ROUTE.view === 'product' ? ROUTE.slug : null; }
@@ -428,6 +430,7 @@
     if (!p) return notFound(view, 'that product');
     if (pdp.id !== p.id) pdp = { id: p.id, option: 'single', img: 0 };
     setMeta(p.name, p.description, productUrl(p));
+    if (renderProductPage.tracked !== p.id) { renderProductPage.tracked = p.id; track('view_item', { ecommerce: { currency: 'INR', value: p.price, items: [gaItem('product', p.id, 1)] } }); }
     if (buyable(p)) setLd(productLd(p.name, p.description, productUrl(p), p.price, p.in_stock, (hasPhoto(p) ? p.images : []).map(function (i) { return absImg(i.web); })));
     else setLd(null);
 
@@ -1054,7 +1057,17 @@
   }
   function cartCount() { return cart.reduce(function (s, i) { return s + i.qty; }, 0); }
 
+  // ---- analytics (assets/analytics.js → Google Tag Manager, GA4 ecommerce format)
+  function track(ev, data) { if (window.GomoTrack) window.GomoTrack(ev, data); }
+  function gaItem(type, id, qty) {
+    var p = type === 'product' ? prodById[id] : null, o = type === 'offer' ? offerById[id] : null;
+    return { item_id: (o ? 'offer:' : '') + id, item_name: p ? p.name : o ? o.name : id, item_category: p ? p.category : o ? (o.type === 'pack' ? 'Pack' : 'Combo') : '',
+      price: p ? p.price : o ? o.price : 0, quantity: qty || 1 };
+  }
+  function cartItems() { return cart.map(function (i) { return gaItem(i.type, i.id, i.qty); }); }
+
   function addToCart(type, id, qty) {
+    track('add_to_cart', { ecommerce: { currency: 'INR', value: (gaItem(type, id, qty).price || 0) * (qty || 1), items: [gaItem(type, id, qty)] } });
     var item = cart.filter(function (i) { return i.type === type && i.id === id; })[0];
     if (item) item.qty += (qty || 1);
     else cart.push({ type: type, id: id, qty: qty || 1 });
@@ -1214,6 +1227,7 @@
   }
 
   function openCheckout() {
+    if (cart.length) track('begin_checkout', { ecommerce: { currency: 'INR', value: totals().subtotal, items: cartItems() } });
     var t = totals();
     if (!t.lines.length) return;
     if (t.lines.some(function (l) { return !l.ok; })) { openCart(); toast('Remove unavailable items to continue.'); return; }
@@ -1496,6 +1510,12 @@
 
   function orderDone(order) {
     store(PENDING_PAY_KEY, null);
+    if (order && orderDone.sent !== order.order_no) {
+      orderDone.sent = order.order_no;
+      track('purchase', { ecommerce: { transaction_id: order.order_no, currency: 'INR', value: order.total, shipping: order.shipping || 0, coupon: order.coupon_code || undefined,
+        payment_type: order.payment_method === 'cod' ? 'Cash on Delivery' : 'Online',
+        items: (order.items || []).map(function (i) { return { item_id: i.ref_id || i.name, item_name: i.name, price: i.unit_price, quantity: i.qty }; }) } });
+    }
     if (!ck.resumed) cart = [];
     saveCart();
     ck.busy = false;
@@ -2040,7 +2060,7 @@
     policyPage.hidden = false;
     document.title = policyPage.getAttribute('data-title') + ' \u2014 GoMo Candles';
     var pcl = $('link[rel="canonical"]');
-    if (pcl) pcl.setAttribute('href', PRIMARY_ORIGIN + (ROUTE.page === 'terms' ? '/terms' : '/' + ROUTE.page + '-policy'));
+    if (pcl) pcl.setAttribute('href', PRIMARY_ORIGIN + (ROUTE.page === 'terms' || ROUTE.page === 'disclaimer' ? '/' + ROUTE.page : '/' + ROUTE.page + '-policy'));
   }
   if (live || savedCatalog()) catalogSettled();
   setTimeout(catalogSettled, 9000);   // never leave prices hidden

@@ -99,8 +99,13 @@ const setMeta = (html, re, val) => html.replace(re, (m, a, _old, c) => `${a}${es
 for (const dir of ['product', 'combo']) if (existsSync(join(ROOT, dir))) rmSync(join(ROOT, dir), { recursive: true });
 for (const it of items) {
   const url = SITE + it.path;
-  const title = `${it.name}${it.price ? ` — ${inr(it.price)}` : ''} · GoMo Candles`;
-  const desc = String(it.desc).replace(/\s+/g, ' ').trim().slice(0, 190);
+  // 50-60 characters where possible: name, price, and a short keyword tail
+  let title = `${it.name}${it.price ? ` — ${inr(it.price)}` : ''} · GoMo Candles`;
+  for (const tail of [' · Handmade in Kolkata', ' · Evil Eye Gift']) if (title.length < 50 && (title + tail).length <= 60) title += tail;
+  // 120-158 characters: the item's own text, filled out with the store promise, cut at a word
+  let desc = String(it.desc).replace(/\s+/g, ' ').trim();
+  if (desc.length < 120) desc = `${desc}${/[.!?]$/.test(desc) ? '' : '.'} Handcrafted in Kolkata · free delivery on prepaid orders · Cash on Delivery available.`;
+  if (desc.length > 158) desc = desc.slice(0, 157).replace(/\s+\S*$/, '') + '…';
   let h = base;
   h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
   h = setMeta(h, /(<meta name="description" content=")([^"]*)(")/, desc);
@@ -151,11 +156,13 @@ console.log(`share pages: ${items.length} (${items.map((i) => i.path).join(', ')
 // ---------------------------------------------------------------- /shop and policy pages: their own title, description and canonical
 // (otherwise they'd carry the home page's head and tell Google they are the home page)
 const PAGES = [
-  ['/shop', 'Shop Evil Eye Candles, Sachets & Linen Mist · GoMo Candles', 'Shop GoMo Candles: the Evil Eye Candle, Evil Eye Sachets, Dutch Lavender Linen Mist and money-saving packs and combos. Handcrafted in Kolkata, free delivery when you pay online.'],
-  ['/shipping-policy', 'Shipping Policy · GoMo Candles', 'Where GoMo Candles delivers, delivery charges for online payment and Cash on Delivery, dispatch and delivery times, and tracking your order.'],
-  ['/returns-policy', 'Returns & Refunds · GoMo Candles', 'How to report a damaged or wrong item, cancel an order before it ships, and how refunds for online payments work at GoMo Candles.'],
-  ['/privacy-policy', 'Privacy Policy · GoMo Candles', 'What personal information GoMo Candles collects, how it is used and shared, cookies, how long it is kept, and your rights.'],
-  ['/terms', 'Terms of Service · GoMo Candles', 'The terms for buying from GoMo Candles by Earthen Beauty, Kolkata: orders, prices, payment, delivery and liability.'],
+  ['/shop', 'Shop Evil Eye Candles, Sachets & Linen Mist · GoMo Candles', 'Shop GoMo Evil Eye candles, wardrobe sachets, lavender linen mist and money-saving packs. Handcrafted in Kolkata, free delivery when you pay online.'],
+  ['/shipping-policy', 'Shipping Policy: Delivery Charges & Times · GoMo Candles', 'Where GoMo Candles delivers across India, delivery charges for online payment and Cash on Delivery, dispatch and delivery times, and order tracking.'],
+  ['/returns-policy', 'Returns, Refunds & Cancellations · GoMo Candles', 'How to report a damaged or wrong item, cancel an order before it ships, and how refunds for online payments work at GoMo Candles.'],
+  ['/privacy-policy', 'Privacy Policy & Cookies · GoMo Candles by Earthen Beauty', 'What personal information GoMo Candles collects, how it is used and shared, cookies and analytics, how long it is kept, and your rights under Indian law.'],
+  ['/disclaimer', 'Disclaimer: Product Use & Wellness Notes · GoMo Candles', 'GoMo products are fragrance and home products, not medicine. Safe use of candles and essential oils, handmade variations, and links to other websites.'],
+  ['/cookie-policy', 'Cookie Policy: Essential & Analytics Cookies · GoMo Candles', 'Which cookies GoMo Candles uses, how Google Analytics only runs after you agree on the cookie notice, and how to change your choice.'],
+  ['/terms', 'Terms of Service · GoMo Candles by Earthen Beauty, Kolkata', 'The terms for buying from GoMo Candles by Earthen Beauty, Kolkata: your account, orders, prices, payment, delivery, cancellations and liability.'],
 ];
 for (const [path, title, desc] of PAGES) {
   const url = SITE + path;

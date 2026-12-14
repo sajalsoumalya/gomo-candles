@@ -13,7 +13,7 @@ const urls = [
   ...cat.offers.map((o) => [`/combo/${slug(o.name) || o.id}`, '0.8', 'weekly']),
   ['/journal/', '0.7', 'weekly'],
   ...POSTS.map((p) => [`/journal/${p.slug}`, '0.7', 'monthly', p.updated || p.date]),
-  ['/shipping-policy', '0.3', 'yearly'], ['/returns-policy', '0.3', 'yearly'], ['/privacy-policy', '0.3', 'yearly'], ['/terms', '0.3', 'yearly'],
+  ['/shipping-policy', '0.3', 'yearly'], ['/disclaimer', '0.2', 'yearly'], ['/cookie-policy', '0.2', 'yearly'], ['/returns-policy', '0.3', 'yearly'], ['/privacy-policy', '0.3', 'yearly'], ['/terms', '0.3', 'yearly'],
 ];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
