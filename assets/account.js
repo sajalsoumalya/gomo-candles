@@ -227,6 +227,35 @@ function openAuth(reason = 'account') {
   });
 }
 
+// Cloudflare Turnstile bot check before a sign-in code is sent. Only used when a site key is set in
+// Admin → Settings → Sign-in (and the TURNSTILE_SECRET is on the API). Usually invisible: Cloudflare shows a
+// small checkbox only if it isn't sure the visitor is human. Returns a token, or null when Turnstile is off.
+let tsScript = null;
+function botCheck() {
+  const key = S.catalog()?.account?.turnstile_site_key;
+  if (!key) return Promise.resolve(null);
+  tsScript ||= new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    sc.async = true; sc.onload = ok; sc.onerror = () => { tsScript = null; fail(new Error('Could not load the security check. Please check your connection.')); };
+    document.head.appendChild(sc);
+  });
+  return tsScript.then(() => new Promise((ok, fail) => {
+    let box = document.getElementById('tsBox');
+    if (!box) { box = document.createElement('div'); box.id = 'tsBox'; box.className = 'ts-box'; document.body.appendChild(box); }
+    box.innerHTML = '<div class="ts-card"><p>Quick security check…</p><div id="tsWidget"></div></div>';
+    box.classList.remove('show');
+    const done = (fn, v) => { box.classList.remove('show'); try { window.turnstile.remove('#tsWidget'); } catch { /* gone */ } fn(v); };
+    window.turnstile.render('#tsWidget', {
+      sitekey: key, appearance: 'interaction-only', action: 'signin_code',
+      'before-interactive-callback': () => box.classList.add('show'), // only shown when Cloudflare wants a click
+      callback: (token) => done(ok, token),
+      'error-callback': () => done(fail, new Error('The security check failed. Please try again.')),
+      'timeout-callback': () => done(fail, new Error('The security check timed out. Please try again.')),
+    });
+  }));
+}
+
 function finishAuth() {
   const p = am.pending;
   am.pending = null;
@@ -349,7 +378,8 @@ async function sendEmailCode() {
   if (!emailCodesOk()) return setAm({ view: 'email', emailMode: 'signin', email, error: '', info: 'Sign in with your email and password.' });
   setAm({ busy: true, error: '' });
   try {
-    const sent = await S.api('/api/auth/email/start', { method: 'POST', body: { email } });
+    const turnstile = await botCheck();
+    const sent = await S.api('/api/auth/email/start', { method: 'POST', body: { email, turnstile } });
     am.code = '';
     setAm({ busy: false, sent: { ...sent, email }, view: 'code' });
   } catch (e) {
@@ -363,7 +393,8 @@ async function sendCode(channel) {
   setAm({ busy: true, error: '', info: '' });
   const verifying = am.view === 'verify_phone' || am.view === 'verify_code';
   try {
-    const sent = await S.api(verifying ? '/api/account/phone/start' : '/api/auth/otp/start', { method: 'POST', body: { phone, channel } });
+    const turnstile = verifying ? null : await botCheck();
+    const sent = await S.api(verifying ? '/api/account/phone/start' : '/api/auth/otp/start', { method: 'POST', body: { phone, channel, turnstile } });
     am.code = '';
     setAm({ busy: false, sent: { ...sent, phone }, view: verifying ? 'verify_code' : 'code' });
   } catch (e) {

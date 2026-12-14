@@ -607,3 +607,10 @@ img.is-cutout{background:transparent!important;object-fit:contain!important;bord
 .foot-biz a{color:inherit}
 
 .ap-review-list{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Turnstile bot check (shown only when Cloudflare needs a click) */
+.ts-box{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:rgba(29,25,21,.35);pointer-events:none;opacity:0;visibility:hidden}
+.ts-box.show{opacity:1;visibility:visible}
+.ts-box.show .ts-card{pointer-events:auto}
+.ts-card{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.2);text-align:center}
+.ts-card p{font-size:.85rem;color:var(--muted);margin:0 0 8px}
