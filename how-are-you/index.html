@@ -1,0 +1,191 @@
+<!-- Designed & Developed by BotB · https://botb.cloud -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <!-- Hidden until the 15 Jan 2027 launch: switch to "index, follow" and add /how-are-you/ to tools/build_sitemap.mjs -->
+  <meta name="robots" content="noindex, nofollow" />
+  <script src="/assets/analytics.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>How Are You? A 2-Minute Self-Check-In | GoMo</title>
+  <meta name="description" content="Everyone asks. Nobody really knows. Take two minutes to check in with yourself: 12 gentle questions about your last seven days, from Earthen Beauty GoMo." />
+  <link rel="canonical" href="https://gomo.earthenbeauty.in/how-are-you/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="How Are You? Everyone asks. Nobody really knows." />
+  <meta property="og:description" content="Before you answer someone else, answer yourself. A 2-minute self-reflection from Earthen Beauty GoMo." />
+  <meta property="og:url" content="https://gomo.earthenbeauty.in/how-are-you/" />
+  <meta property="og:image" content="https://gomo.earthenbeauty.in/assets/og/how-are-you-1200x1200.jpg?v=1" />
+  <meta property="og:image:secure_url" content="https://gomo.earthenbeauty.in/assets/og/how-are-you-1200x1200.jpg?v=1" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="1200" />
+  <meta property="og:image:alt" content="How are you? No, really. GoMo's #BeyondImFine self-check-in, with a lit evil eye candle." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://gomo.earthenbeauty.in/assets/og/how-are-you-1200x1200.jpg?v=1" />
+  <meta name="theme-color" content="#120d09" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/how-are-you/how-are-you.css" />
+</head>
+<body data-stage="intro">
+
+<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a href="/" class="brand" aria-label="GoMo Candles home"><img src="/assets/brand/gomo-logo.svg" alt="" width="30" height="30"><span>GoMo <small>by Earthen Beauty</small></span></a>
+  <div class="wicks" id="wicks" aria-hidden="true"></div>
+</header>
+
+<main id="app">
+
+  <!-- STAGE 1 · THE QUESTION: the everyday "I'm fine" exchange, then the honest question -->
+  <section class="stage intro" id="stage-intro" aria-labelledby="intro-title">
+    <div class="chat" id="chat" aria-hidden="true">
+      <div class="bubble them" data-step="1">Hey! How are you? 😊</div>
+      <div class="bubble me" data-step="2"><span class="typing"><i></i><i></i><i></i></span><span class="say" id="say"></span></div>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <p class="tag">Everyone asks. Nobody really knows.</p>
+      <h1 id="intro-title">How are you?<br><em>No, really.</em></h1>
+      <p class="lede">Before you answer someone else, answer yourself. Twelve gentle questions about your last seven days. Two minutes, just for you.</p>
+      <button type="button" class="btn btn-glow" id="start">Answer honestly this time</button>
+      <ul class="promises">
+        <li>No sign-up</li>
+        <li>Nothing is saved</li>
+        <li><button type="button" class="linkish" data-disc>Not a medical test</button></li>
+      </ul>
+    </div>
+    <button type="button" class="skip" id="skip">Skip intro</button>
+  </section>
+
+  <!-- CHAPTER CARD between the four parts -->
+  <section class="stage chapter" id="stage-chapter" hidden aria-live="polite">
+    <p class="ch-num" id="ch-num"></p>
+    <h2 class="ch-title" id="ch-title"></h2>
+    <p class="ch-hint">Tap anywhere to continue</p>
+  </section>
+
+  <!-- STAGE 2 · THE QUESTIONNAIRE -->
+  <section class="stage quiz" id="stage-quiz" hidden>
+    <form id="q-form" novalidate>
+      <p class="q-meta"><span id="q-section"></span><span id="q-count"></span></p>
+      <fieldset>
+        <legend id="q-text" tabindex="-1"></legend>
+        <div class="opts" id="q-opts"></div>
+      </fieldset>
+    </form>
+    <div class="q-nav">
+      <button type="button" class="linkish" id="back">← Back</button>
+      <span class="kbd">Keys 1–5 work too</span>
+    </div>
+  </section>
+
+  <!-- A PAUSE before the number: acknowledge the person first -->
+  <section class="stage breathe" id="stage-breathe" hidden>
+    <div class="candle" aria-hidden="true">
+      <span class="halo"></span>
+      <span class="flame"></span>
+      <span class="wick"></span>
+      <span class="wax"></span>
+    </div>
+    <p class="breath-text" id="breath-text" aria-live="polite"></p>
+  </section>
+
+  <!-- STAGE 3 · THE REFLECTION: three story-style screens, auto-advancing -->
+  <section class="stage result" id="stage-result" hidden aria-labelledby="r-heading">
+    <div class="bars" id="bars">
+      <i data-go="0"><b></b></i><i data-go="1"><b></b></i><i data-go="2"><b></b></i>
+      <button type="button" class="pp" id="pp" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="viewport">
+      <div class="slides" id="slides">
+
+        <!-- Screen 1 · the score -->
+        <div class="slide s1" aria-roledescription="slide" aria-label="Your score, 1 of 3">
+          <div class="ring rv" style="--i:0">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9a6e0"/><stop offset="1" stop-color="#e9b86a"/></linearGradient></defs>
+              <circle cx="100" cy="100" r="90" class="track"/>
+              <circle cx="100" cy="100" r="90" class="fill" id="r-ring"/>
+            </svg>
+            <p class="ring-num"><span id="r-score">0</span><small>%</small></p>
+          </div>
+          <p class="eyebrow rv" style="--i:1">Your Personal Well-being Reflection Score</p>
+          <p class="score-note rv" style="--i:1">A summary of your answers to this campaign questionnaire, not a diagnosis. <button type="button" class="linkish" data-disc>About this score</button></p>
+          <h2 id="r-heading" class="rv" style="--i:2" tabindex="-1"></h2>
+          <p class="r-text rv" id="r-text" style="--i:3"></p>
+        </div>
+
+        <!-- Screen 2 · something small -->
+        <div class="slide s2" aria-roledescription="slide" aria-label="Something small, 2 of 3">
+          <p class="kicker rv" style="--i:0">A little ritual. A little time. A little more you.</p>
+          <h3 class="serif-h rv" style="--i:0">Start with something small</h3>
+          <ul class="tips rv" style="--i:1">
+            <li><b>Pause</b>Ten minutes away from screens</li>
+            <li><b>Step outside</b>A short walk, a little sky</li>
+            <li><b>Reach out</b>Tell someone how you really are</li>
+            <li><b>Make a ritual</b>A quiet routine just for you</li>
+          </ul>
+          <div class="care rv" style="--i:2">
+            <p><strong>You deserve care, not just a score.</strong> If you have been struggling, talking to someone you trust or a qualified mental health professional is a positive step. Asking for help is not a weakness.</p>
+            <a class="help-row" href="tel:14416" data-evt="helpline_click"><span>Tele-MANAS · free 24/7 helpline</span><em>☏ 14416</em></a>
+          </div>
+          <div class="shelf rv" style="--i:3">
+            <a href="/product/evil-eye-candle" data-evt="campaign_product_click"><img src="/assets/img/candle-desk-800.webp" alt="" loading="lazy"><span>Light a candle</span></a>
+            <a href="/product/linen-mist" data-evt="campaign_product_click"><img src="/assets/img/mist-bed-800.webp" alt="" loading="lazy"><span>Mist your pillow</span></a>
+            <a href="/product/evil-eye-sachets" data-evt="campaign_product_click"><img src="/assets/img/sachet-wardrobe-800.webp" alt="" loading="lazy"><span>Freshen your space</span></a>
+          </div>
+          <a class="btn btn-glow rv" style="--i:4" href="/combo/the-complete-gomo-ritual" data-evt="campaign_cta_click">Discover ways to care for yourself</a>
+        </div>
+
+        <!-- Screen 3 · #BeyondImFine story card -->
+        <div class="slide s3" aria-roledescription="slide" aria-label="#BeyondImFine, 3 of 3">
+          <p class="hashtag rv" style="--i:0">#BeyondImFine</p>
+          <h3 class="serif-h rv" style="--i:0">Say it the honest way</h3>
+          <div class="maker rv" style="--i:1">
+            <img id="card-img" alt="Preview of your #BeyondImFine story image" width="1080" height="1920">
+            <div class="fields">
+              <label>I say… <input id="in-a" maxlength="40" placeholder="I'm fine" autocomplete="off"></label>
+              <label>but honestly… <input id="in-b" maxlength="80" placeholder="I'm more tired than I let on" autocomplete="off"></label>
+              <p class="by-sub">Only if you want to. Your words stay on your phone. We never see them.</p>
+            </div>
+          </div>
+          <div class="nets rv" style="--i:2">
+            <button type="button" class="net ig" data-net="instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>Instagram Story</button>
+            <button type="button" class="net wa" data-net="whatsapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.8l1-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z" fill="currentColor"/></svg>WhatsApp Status</button>
+            <button type="button" class="net fb" data-net="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8z" fill="currentColor"/></svg>Facebook</button>
+            <button type="button" class="net sv" data-net="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Save image</button>
+          </div>
+          <p class="tagnote rv" style="--i:3">@gomobyeb is already on your image and in the caption we copy for you.</p>
+          <p class="s3-links rv" style="--i:3"><button type="button" class="linkish" id="share">Ask a friend how they really are</button> · <button type="button" class="linkish" id="restart">Take it again</button> · <a href="tel:14416" data-evt="helpline_click">Need to talk? 14416</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- DISCLAIMER · opened on demand -->
+<dialog class="disc" id="disc" aria-labelledby="disc-title">
+  <div class="disc-in">
+    <h2 id="disc-title" tabindex="-1" autofocus>About this check-in</h2>
+    <p><strong>Nature of the score:</strong> The percentage displayed is an indicative score calculated from the answers provided by the participant using an internally designed questionnaire. It is not derived from a clinically validated psychological scale, medical examination or professional mental health evaluation.</p>
+    <p><strong>No diagnosis:</strong> The score does not measure, identify, diagnose, predict or rule out depression, anxiety, stress-related disorders or any other mental health condition. It should not be interpreted as an accurate representation of an individual's psychological or emotional health.</p>
+    <p><strong>Limitations:</strong> Individual experiences, circumstances and emotional states are complex and cannot be accurately represented by a numerical percentage. The results may not reflect the participant's actual mental health condition.</p>
+    <p><strong>Professional support:</strong> This assessment is not a substitute for consultation, diagnosis or treatment by a qualified mental health professional or healthcare provider. Individuals experiencing persistent emotional distress, anxiety, low mood or other mental health concerns are encouraged to seek appropriate professional support.</p>
+    <p><strong>Products:</strong> Earthen Beauty GoMo products are intended for personal wellness and self-care purposes. They are not intended to replace professional mental healthcare, prescribed medication or clinically recommended treatment.</p>
+    <p><strong>No guaranteed outcome:</strong> Participation in this assessment is voluntary. The results are provided for informational purposes only, and Earthen Beauty GoMo does not guarantee any particular emotional, psychological or medical outcome based on the assessment or use of its products.</p>
+    <p><strong>Your privacy:</strong> Your answers, score and #BeyondImFine card are created in your browser and are never saved, sent to our servers or shared with advertising platforms. We only count anonymous visits, such as how many people started or finished the check-in. See our <a href="/privacy-policy">Privacy Policy</a>.</p>
+    <form method="dialog"><button class="btn" value="close">Close</button></form>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/how-are-you/how-are-you.js" defer></script>
+</body>
+</html>

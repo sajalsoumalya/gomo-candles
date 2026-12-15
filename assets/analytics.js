@@ -1,9 +1,10 @@
-/* botb.cloud — GoMo Candles analytics: Google Tag Manager (GTM-TZQQX9Z2) with Consent Mode v2.
-   GTM loads on every page, but analytics and ads storage stay "denied" until the visitor presses "Sweet!" on the
-   cookie notice. Shop events (view_item, add_to_cart, begin_checkout, purchase, whatsapp_click, phone_click,
-   email_click, generate_lead) are pushed to dataLayer in GA4's ecommerce format; set up GA4 tags/triggers in GTM. */
+/* botb.cloud — GoMo Candles analytics: Google Analytics 4 (G-3GKGG6K2F9, loaded directly) and Google Tag Manager
+   (GTM-TZQQX9Z2) with Consent Mode v2. Analytics and ads cookies stay "denied" until the visitor presses "Sweet!";
+   until then GA4 only receives anonymous, cookieless pings. Shop events (view_item, add_to_cart, begin_checkout,
+   purchase, whatsapp_click, phone_click, email_click) go to GA4 directly and to the GTM dataLayer. */
 (function () {
   var GTM_ID = 'GTM-TZQQX9Z2';
+  var GA4_ID = 'G-3GKGG6K2F9'; // GA4 is loaded directly (gtag.js). Do NOT also add this ID as a tag inside GTM, or visits count twice.
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = window.gtag || gtag;
@@ -16,11 +17,14 @@
     wait_for_update: 500,
   });
   gtag('js', new Date());
+  gtag('config', GA4_ID, { send_page_view: true });
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   var load = function () {
     if (load.done) return; load.done = 1;
     var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
     document.head.appendChild(s);
+    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA4_ID;
+    document.head.appendChild(g);
   };
   // GTM loads after the page is shown, so it never slows the first paint.
   if (document.readyState === 'complete') setTimeout(load, 300); else addEventListener('load', function () { setTimeout(load, 300); });
@@ -35,7 +39,8 @@
   window.GomoTrack = function (event, data) {
     try {
       if (data && data.ecommerce) window.dataLayer.push({ ecommerce: null }); // GA4: clear the previous ecommerce object
-      window.dataLayer.push(Object.assign({ event: event }, data || {}));
+      window.dataLayer.push(Object.assign({ event: event }, data || {}));     // for GTM triggers
+      gtag('event', event, Object.assign({}, (data && data.ecommerce) || {}, data && !data.ecommerce ? data : {})); // straight to GA4
     } catch (e) { /* never break the shop */ }
   };
   // contact clicks (WhatsApp, phone, email) anywhere on the site
